@@ -35,4 +35,3 @@
 * Cut preview lines like lf or continue wrapping even if it breaks commands like `bat` in smaller windows? `render_ansi_str` has an argument to wrap or not
 * Add example printscreen to README
 * Submit project to termbox2 readme
-* Ctrl+r should redraw preview

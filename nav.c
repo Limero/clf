@@ -759,6 +759,7 @@ int nav_handle_event(const struct tb_event *ev, int *repeat) {
     g_update.dir_left = true;
     g_update.dir_middle = true;
     g_update.dir_right = true;
+    g_preview_needs_redraw = true;
     return 0;
   case TB_KEY_CTRL_C:
     return -1;
