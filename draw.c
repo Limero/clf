@@ -399,7 +399,7 @@ static void draw_right_column(const int offset_x, const int width) {
       g_items_in_right_dir = 0;
       switch (errno) {
       case ENOTDIR:
-        if (g_current_mode != MODE_COMMAND) {
+        if (g_current_mode != MODE_COMMAND || g_search_idx_before >= 0) {
           if (!g_preview_needs_redraw && preview_is_current(g_cursor.name))
             return;
           g_preview_needs_redraw = false;

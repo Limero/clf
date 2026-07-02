@@ -417,6 +417,7 @@ static int nav_search_next(const int repeat) {
   if (g_search_idx_before == -1)
     return 0;
   set_cursor_idx_to_search(true, g_cursor.idx + 1);
+  g_update.dir_right = true;
   return 0;
 }
 
@@ -425,6 +426,7 @@ static int nav_search_prev(const int repeat) {
   if (g_search_idx_before == -1)
     return 0;
   set_cursor_idx_to_search(false, g_cursor.idx - 1);
+  g_update.dir_right = true;
   return 0;
 }
 
@@ -459,6 +461,7 @@ static int nav_find(const int repeat, const bool forward) {
     snprintf(g_msg, sizeof g_msg, "find: pattern not found: %c", ch);
     g_msg_type = MSG_TYPE_ERROR;
   }
+  g_update.dir_right = true;
   tb_hide_cursor();
   return 0;
 }
@@ -689,6 +692,7 @@ static int nav_handle_event_command(const struct tb_event *ev) {
       if (!OPT_INCSEARCH)
         set_cursor_idx_to_search(true, 0);
       nav_switch_mode(MODE_NORMAL);
+      g_update.dir_right = true;
       return 0;
     }
     if (g_current_command.chars[0] == 'q' && g_current_command.chars[1] == '\0') {
@@ -722,6 +726,7 @@ static int nav_handle_event_command(const struct tb_event *ev) {
   if (OPT_INCSEARCH && g_search_idx_before >= 0 &&
       (ev->ch || ev->key == TB_KEY_BACKSPACE || ev->key == TB_KEY_BACKSPACE2)) {
     set_cursor_idx_to_search(true, 0);
+    g_update.dir_right = true;
   }
 
   return 0;
