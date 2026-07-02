@@ -152,7 +152,7 @@ static void *preview_worker(void *arg) {
     const int flags = fcntl(pipefd[0], F_GETFL, 0);
     fcntl(pipefd[0], F_SETFL, flags | O_NONBLOCK);
 
-    const int preview_x = current_offset_x + 3;
+    const int preview_x = current_offset_x + 2;
     const int preview_width = MAX(tb_width() - preview_x, 1);
 
     const size_t read_cap = (size_t)MAX(4096, preview_width * 4);
