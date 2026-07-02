@@ -202,6 +202,16 @@ static void *preview_worker(void *arg) {
             for (ssize_t i = 0; i < n; i++) {
               unsigned char ch = (unsigned char)read_buf[i];
 
+              if (ch == '\0') {
+                preview_stop_previous();
+                pthread_mutex_lock(&g_tb_mutex);
+                tb_print(preview_x, 1, COLOR_REVERSE, COLOR_DEFAULT, "binary");
+                tb_present();
+                pthread_mutex_unlock(&g_tb_mutex);
+                stale = true;
+                goto cleanup;
+              }
+
               if (ch == '\n') {
                 line_buf[line_len] = '\0';
                 pthread_mutex_lock(&g_tb_mutex);
