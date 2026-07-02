@@ -404,17 +404,17 @@ static void draw_right_column(const int offset_x, const int width) {
         }
         return;
       case ENOENT:
-        clear_range(offset_x, full_right_width, 1, tb_height() - 2);
+        clear_range(offset_x, full_right_width, 1, tb_height() - 1);
         return;
       default:
-        clear_range(offset_x, full_right_width, 1, tb_height() - 2);
+        clear_range(offset_x, full_right_width, 1, tb_height() - 1);
         tb_print(offset_x + 2, y, COLOR_REVERSE, COLOR_DEFAULT, strerror(errno));
         return;
       }
     }
 
     g_items_in_right_dir = n;
-    clear_range(offset_x, full_right_width, 1, tb_height() - 2);
+    clear_range(offset_x, full_right_width, 1, tb_height() - 1);
 
     // When items are added/removed with commands the cursor may land on the wrong item
     if (g_right_column_idx >= n) {
@@ -468,7 +468,7 @@ static void draw_right_column(const int offset_x, const int width) {
 
     y++;
   }
-  clear_range(offset_x, full_right_width, y, tb_height() - 2);
+  clear_range(offset_x, full_right_width, y, tb_height() - 1);
 }
 
 static void draw_path(void) {
