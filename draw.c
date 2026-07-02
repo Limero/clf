@@ -374,6 +374,7 @@ static void draw_middle_column(const int offset_x, const int width) {
 static void draw_right_column(const int offset_x, const int width) {
   int y = 1;
 
+  const int prev_msg_line_count = g_prev_msg_line_count;
   const bool msg_changed = (g_prev_msg_line_count != g_msg_line_count);
   g_prev_msg_line_count = g_msg_line_count;
 
@@ -399,6 +400,9 @@ static void draw_right_column(const int offset_x, const int width) {
       switch (errno) {
       case ENOTDIR:
         if (g_current_mode != MODE_COMMAND) {
+          if (!g_preview_needs_redraw && preview_is_current(g_cursor.name))
+            return;
+          g_preview_needs_redraw = false;
           clear_range(offset_x, full_right_width, 1, tb_height() - (g_msg_line_count ? g_msg_line_count : 1));
           preview_start(offset_x, g_cursor.name);
         }
@@ -435,11 +439,15 @@ static void draw_right_column(const int offset_x, const int width) {
       if (S_ISDIR(st.st_mode)) {
         tb_print(offset_x + 3, y, COLOR_REVERSE, COLOR_DEFAULT, "empty");
       } else if (g_current_mode != MODE_COMMAND && msg_changed) {
+        if (prev_msg_line_count > 0)
+          clear_range(offset_x, full_right_width, MAX(1, tb_height() - prev_msg_line_count), tb_height());
         preview_start(offset_x, g_cursor.name);
       }
     }
     return;
   }
+
+  preview_invalidate();
 
   int start_idx = 0;
   if (g_right_column_idx >= tb_height() - 2) {

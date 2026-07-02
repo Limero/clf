@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -18,6 +19,29 @@ static unsigned int g_preview_generation = 0;
 static bool g_preview_has_request = false;
 static int g_preview_req_offset_x = 0;
 static char g_preview_req_file_name[PATH_MAX];
+static char g_preview_current_path[PATH_MAX];
+static time_t g_preview_current_mtime;
+
+static void preview_invalidate(void) {
+  g_preview_current_path[0] = '\0';
+}
+
+static bool preview_is_current(const char *file_name) {
+  if (g_preview_current_path[0] == '\0')
+    return false;
+
+  char full_path[PATH_MAX];
+  const int needed = snprintf(full_path, sizeof full_path, "%s/%s", g_cwd, file_name);
+  if (needed < 0 || needed >= (int)sizeof full_path)
+    return false;
+  if (strcmp(g_preview_current_path, full_path) != 0)
+    return false;
+
+  struct stat st;
+  if (stat(full_path, &st) != 0)
+    return false;
+  return st.st_mtime == g_preview_current_mtime;
+}
 
 static void preview_stop_previous(void) {
   pid_t pid = g_preview_child_pid;
@@ -258,6 +282,15 @@ void preview_start(const int offset_x, const char *file_name) {
   }
   g_preview_req_offset_x = offset_x;
   strlcpy(g_preview_req_file_name, file_name, sizeof(g_preview_req_file_name));
+  {
+    char full_path[PATH_MAX];
+    const int needed = snprintf(full_path, sizeof full_path, "%s/%s", g_cwd, file_name);
+    if (needed >= 0 && needed < (int)sizeof full_path) {
+      strlcpy(g_preview_current_path, full_path, sizeof g_preview_current_path);
+      struct stat st;
+      g_preview_current_mtime = (stat(full_path, &st) == 0) ? st.st_mtime : 0;
+    }
+  }
   g_preview_has_request = true;
   g_preview_generation++;
   pthread_cond_signal(&g_preview_cond);

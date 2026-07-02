@@ -6,6 +6,7 @@
 #include "draw_test.c"
 #include "nav_test.c"
 #include "os_test.c"
+#include "preview_test.c"
 
 static int count_test_files(const char *base_path) {
   int count = 0;
@@ -45,9 +46,9 @@ Test main_tests[] = {
 };
 
 Suite test_suites[] = {
-    {"main", main_tests}, {"color", color_tests}, {"complete", complete_tests},
-    {"copy", copy_tests}, {"draw", draw_tests},   {"nav", nav_tests},
-    {"os", os_tests},     {NULL, NULL},
+    {"main", main_tests}, {"color", color_tests},     {"complete", complete_tests},
+    {"copy", copy_tests}, {"draw", draw_tests},       {"nav", nav_tests},
+    {"os", os_tests},     {"preview", preview_tests}, {NULL, NULL},
 };
 
 void test_all_testfiles_included(void) {

@@ -731,6 +731,7 @@ int nav_handle_event(const struct tb_event *ev, int *repeat) {
   switch (ev->type) {
   case TB_EVENT_RESIZE:
     g_update.dir_right = true;
+    g_preview_needs_redraw = true;
     tb_clear();
     return 0;
   }

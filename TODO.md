@@ -28,7 +28,6 @@
 
 ## General improvements
 * Add tests for more core functionality
-* Fix flicker in preview window when running commands like `:pwd` and toggling hidden files, while still making sure dirs get updated when you do `:touch` or similar
 * When multi-selection is disabled, program still creates memory for the full clipboard
 * Performance config flags might have to converted to `#define` to actually be useful
 * `-r` is appended to `CMD_COPY`, which might be a problem if it's changed to something different

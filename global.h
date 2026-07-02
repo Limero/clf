@@ -35,6 +35,8 @@ static int g_homepath_len;
 
 static bool g_show_hidden = false;
 
+static bool g_preview_needs_redraw = false;
+
 static struct {
   char name[256];
   int idx;
