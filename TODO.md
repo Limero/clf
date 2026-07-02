@@ -25,6 +25,7 @@
 * Support truecolor in preview and command output for programs like `bat` (set TB_OPT_ATTR_W)
 * Skip passing binary files to previewer like lf (or let previewer script handle that?)
 * Consider full mouse support. Currently only scrolling is implemented (if added, update readme)
+* Show error messages over multiple lines
 
 ## General improvements
 * Add tests for more core functionality
@@ -37,3 +38,4 @@
 * Consider adding previewer fallback to `bat`/`cat` and something for opener
 * Add example printscreen to README
 * Add example opener/previewer script
+* Submit project to termbox2 readme

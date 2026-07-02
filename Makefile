@@ -7,12 +7,15 @@ SOURCES = main.c
 ALL_SRCS = $(wildcard *.c)
 HEADERS = $(wildcard *.h) $(wildcard include/*.h)
 
-.PHONY: all clean install debug release test lint
+.PHONY: all clean install debug release test lint run
 
 all: $(TARGET)
 
 $(TARGET): $(SOURCES) $(ALL_SRCS) $(HEADERS)
 	$(CC) $(CFLAGS) $(DEFINES) -o $(TARGET) $(SOURCES)
+
+run: clean $(TARGET)
+	./$(TARGET)
 
 clean:
 	@rm -f $(TARGET) $(TARGET)-test
@@ -39,6 +42,7 @@ help:
 	@echo "  install     - Install to ~/.local/bin"
 	@echo "  debug       - Build with debug symbols and address sanitizer"
 	@echo "  release     - Build optimized release version"
+	@echo "  run         - Clean, build, and run"
 	@echo "  test        - Run all tests"
 	@echo "  lint        - Format all source files with clang-format"
 	@echo "  help        - Show this help message"
