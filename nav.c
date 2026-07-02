@@ -213,7 +213,9 @@ static void nav_dir_enter(void) {
     switch (errno) {
     case ENOTDIR:
       tb_shutdown();
-      os_exec(CMD_OPEN, g_cursor.name);
+      if (!os_exec(CMD_OPEN, g_cursor.name)) {
+        os_exec("vi", g_cursor.name); // fallback
+      }
       tb_init();
       return;
     default:

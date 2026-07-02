@@ -4,6 +4,7 @@
 
 * Yanking file in one instance doesn't update the others, probably need to poll the clipboard file
 * Indentation of `:ls` is uneven because we use `TAB_WIDTH` instead of fixed 8 spaces
+* Preview is empty after opening a file and returning
 
 ## Features
 
@@ -15,7 +16,6 @@
 * Remember cursor position in right column for all directories (it's currently reset when moving up/down)
 * Move cursor to new file/dir after commands, touch/mkdir/etc
 * Show progress for copy/move
-* Ability to write to log file what is happening while running for debugging
 * Support running commands with fish shell, instead of falling back on bash
 * 'smartcase' config option (if pattern has uppercase, treat as case-sensitive)
 * 'timefmt' config option to change status bar date/time format
@@ -33,8 +33,6 @@
 * Performance config flags might have to converted to `#define` to actually be useful
 * `-r` is appended to `CMD_COPY`, which might be a problem if it's changed to something different
 * Cut preview lines like lf or continue wrapping even if it breaks commands like `bat` in smaller windows? `render_ansi_str` has an argument to wrap or not
-* Investigate if all current `tb_present` are necessary
-* Consider adding previewer fallback to `bat`/`cat` and something for opener
 * Add example printscreen to README
-* Add example opener/previewer script
 * Submit project to termbox2 readme
+* Ctrl+r should redraw preview

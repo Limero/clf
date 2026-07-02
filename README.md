@@ -50,9 +50,9 @@ All character keybinds below are configurable in `KEY_COMMANDS[]` in [config.h](
 
 ## Preview/open
 
-To show file previews, it calls a script named `scope` in your `$PATH`. The arguments are: `name of the current file`, `columns of the preview window` and `lines of the preview window`.
+To show file previews, it calls a script named `scope` in your `$PATH`. The arguments are: `name of the current file`, `columns of the preview window` and `lines of the preview window`. If `scope` is not found, it falls back to `head -n $LINES` for previews.
 
-For opening files, it will call a script named `opener` in your `$PATH`. The argument is: `name of the current file`.
+For opening files, it will call a script named `opener` in your `$PATH`. The argument is: `name of the current file`. If `opener` fails, it falls back to `vi`.
 
 ## Shell integration
 

@@ -142,6 +142,7 @@ static void *preview_worker(void *arg) {
       snprintf(width_str, sizeof(width_str), "%d", tb_width() - current_offset_x);
       snprintf(height_str, sizeof(height_str), "%d", tb_height());
       execlp(CMD_PREVIEW, CMD_PREVIEW, current_file, width_str, height_str, (char *)NULL);
+      execlp("head", "head", "-n", height_str, current_file, (char *)NULL); // fallback
       _exit(127);
     }
 

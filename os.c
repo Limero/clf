@@ -388,19 +388,20 @@ static int os_popen_full_shell(const char *cmd, char *buf, const size_t buf_size
   return -1;
 }
 
-void os_exec(const char *c, const char *arg) {
+bool os_exec(const char *c, const char *arg) {
   char cmd[4096];
   if (!build_cmd(cmd, sizeof cmd, c, arg, "")) {
     snprintf(g_msg, sizeof g_msg, "(%s snprintf) command too long %lu", __func__, sizeof(cmd));
     g_msg_type = MSG_TYPE_ERROR;
-    return;
+    return false;
   }
   const int ret = system(cmd);
   if (ret == -1) {
     snprintf(g_msg, sizeof g_msg, "(%s system) %s", __func__, strerror(errno));
     g_msg_type = MSG_TYPE_ERROR;
-    return;
+    return false;
   }
+  return WIFEXITED(ret) && WEXITSTATUS(ret) == 0;
 }
 
 void os_exec_output_deferred(const char *c, const char *arg, void (*indicator_cb)(void), const int threshold_ms) {

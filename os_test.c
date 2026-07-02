@@ -116,11 +116,11 @@ static void test_os_exec_spaces(void) {
   g_msg[0] = '\0';
 
   strcpy(g_cursor.name, "my file.txt");
-  os_exec("true", g_cursor.name);
+  assert(os_exec("true", g_cursor.name));
   assert(g_msg[0] == '\0');
 
   strcpy(g_cursor.name, "it's.txt");
-  os_exec("true", g_cursor.name);
+  assert(os_exec("true", g_cursor.name));
   assert(g_msg[0] == '\0');
 }
 
