@@ -32,7 +32,6 @@
 * When multi-selection is disabled, program still creates memory for the full clipboard
 * Performance config flags might have to converted to `#define` to actually be useful
 * `-r` is appended to `CMD_COPY`, which might be a problem if it's changed to something different
-* Clear command output on enter instead of opening current cursor file
 * Cut preview lines like lf or continue wrapping even if it breaks commands like `bat` in smaller windows? `render_ansi_str` has an argument to wrap or not
 * Investigate if all current `tb_present` are necessary
 * Consider adding previewer fallback to `bat`/`cat` and something for opener
