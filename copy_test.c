@@ -297,6 +297,24 @@ static void test_copy_file_collision(void) {
   test_cleanup_files(c);
 }
 
+static void test_copy_directory_into_self(void) {
+  const char *c = __func__;
+
+  char *src = test_create_dir(c, "dir");
+  test_create_file(c, "dir/file");
+
+  copy_yank((const char *[]){src}, 1, false);
+  bool ok = copy_paste(src);
+
+  assert(!ok);
+  test_assert_file_exists(c, "dir/file");
+  test_assert_dir_not_exists(c, "dir/dir");
+  test_assert_string_contains(g_msg, "cannot copy");
+
+  unlink(CLIPBOARD_FILE);
+  test_cleanup_files(c);
+}
+
 Test copy_tests[] = {
     {"/copy_file", test_copy_file},
     {"/copy_directory", test_copy_directory},
@@ -314,6 +332,9 @@ Test copy_tests[] = {
 
     // collision handling
     {"/collision", test_copy_file_collision},
+
+    // self-copy prevention
+    {"/copy_directory_into_self", test_copy_directory_into_self},
 
     {NULL, NULL},
 };

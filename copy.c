@@ -47,6 +47,18 @@ static int parse_clipboard(char *buf, bool *is_move, char (*paths)[PATH_MAX], co
   return count;
 }
 
+static bool is_subpath(const char *child, const char *parent) {
+  char child_resolved[PATH_MAX];
+  char parent_resolved[PATH_MAX];
+
+  if (!realpath(child, child_resolved) || !realpath(parent, parent_resolved))
+    return false;
+
+  const size_t parent_len = strlen(parent_resolved);
+  return strncmp(child_resolved, parent_resolved, parent_len) == 0 &&
+         (child_resolved[parent_len] == '/' || child_resolved[parent_len] == '\0');
+}
+
 static void copy_resolve_path(const char *target_dir, const char *source_path, char *out, const size_t out_size) {
   const char *base = strrchr(source_path, '/');
   base = base ? base + 1 : source_path;
@@ -179,6 +191,16 @@ bool copy_paste(const char *target_dir_path) {
   for (int i = 0; i < path_count; i++) {
     char dest_path[PATH_MAX];
     copy_resolve_path(target_dir_path, g_clipboard_paths[i], dest_path, sizeof dest_path);
+
+    struct stat src_stat;
+    if (stat(g_clipboard_paths[i], &src_stat) == 0 && S_ISDIR(src_stat.st_mode) &&
+        is_subpath(target_dir_path, g_clipboard_paths[i])) {
+      snprintf(g_msg, sizeof g_msg, "(%s) cannot copy '%.*s' into itself", __func__, (int)(sizeof g_msg - 50),
+               g_clipboard_paths[i]);
+      g_msg_type = MSG_TYPE_ERROR;
+      continue;
+    }
+
     bool ok = is_move ? os_move(g_clipboard_paths[i], dest_path) : os_copy(g_clipboard_paths[i], dest_path);
     if (ok) {
       success_count++;
