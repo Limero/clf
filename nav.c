@@ -452,6 +452,8 @@ static int nav_shell(const int repeat) {
   tb_shutdown();
   os_exec("$SHELL", "");
   tb_init();
+  g_update.dir_right = true;
+  g_preview_needs_redraw = true;
   return 0;
 }
 
