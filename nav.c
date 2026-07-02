@@ -217,6 +217,7 @@ static void nav_dir_enter(void) {
         os_exec("vi", g_cursor.name); // fallback
       }
       tb_init();
+      preview_invalidate();
       return;
     default:
       snprintf(g_msg, sizeof g_msg, "(%s chdir) %s", __func__, strerror(errno));

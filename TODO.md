@@ -4,7 +4,6 @@
 
 * Yanking file in one instance doesn't update the others, probably need to poll the clipboard file
 * Indentation of `:ls` is uneven because we use `TAB_WIDTH` instead of fixed 8 spaces
-* Preview is empty after opening a file and returning
 
 ## Features
 
