@@ -99,7 +99,7 @@ int main(int argc, char **argv) {
   for (;;) {
     draw_screen(repeat);
 
-    if (OPT_POLL_INTERVAL_MS > 0) {
+    if (OPT_POLL_INTERVAL_MS > 0 && (OPT_POLL_CLIPBOARD || OPT_POLL_DIR_CHANGES)) {
       const int ret = tb_peek_event(&ev, OPT_POLL_INTERVAL_MS);
       if (ret == TB_ERR_NO_EVENT) {
         if (OPT_POLL_CLIPBOARD)

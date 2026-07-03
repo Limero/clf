@@ -649,7 +649,6 @@ static void draw_message(void) {
   if (rendered == 0)
     return;
   g_msg_clear_top = tb_height() - rendered;
-  g_msg[0] = '\0';
 }
 
 static void draw_status_normal(const int repeat) {
@@ -736,7 +735,7 @@ static void draw_status_confirmation(const char *msg1, const char *msg2) {
 void draw_screen(const int repeat) {
   pthread_mutex_lock(&g_tb_mutex);
 
-  if (g_msg_clear_top >= 0) {
+  if (g_msg_clear_top >= 0 && g_msg[0] == '\0') {
     for (int i = g_msg_clear_top; i < tb_height(); i++)
       clear_line(i);
     g_msg_clear_top = -1;

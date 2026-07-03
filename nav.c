@@ -639,6 +639,13 @@ static int nav_handle_event_normal(const struct tb_event *ev, int *repeat) {
   case TB_KEY_ARROW_LEFT:
     nav_dir_back();
     return 0;
+  case TB_KEY_ESC:
+    if (g_msg_line_count > 0) {
+      // Clear command output
+      g_msg[0] = '\0';
+      g_msg_line_count = 0;
+    }
+    return 0;
   case TB_KEY_ENTER:
   case TB_KEY_ARROW_RIGHT:
     if (g_msg_line_count > 0) {
