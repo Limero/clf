@@ -105,6 +105,10 @@ const unsigned int OPT_MULTISELECT = 1;
 // Will allocate an extra ~40KB static memory to store up to 10 entries
 const unsigned int OPT_CMD_HISTORY = 1;
 
+// Remember cursor position in the right column when moving back multiple directories
+// Will allocate an extra ~8KB static memory for the cursor history stack
+const unsigned int OPT_CURSOR_HISTORY = 1;
+
 // Poll interval in ms for directory changes and clipboard sync (0 to disable)
 const unsigned int OPT_POLL_INTERVAL_MS = 500;
 

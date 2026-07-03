@@ -447,6 +447,7 @@ void os_exec_output_deferred(const char *c, const char *arg, void (*indicator_cb
     }
     if (strcmp(g_prev_cwd, g_cwd) != 0) {
       g_cursor.idx = 0;
+      g_cursor_history_count = 0;
     }
   }
 }

@@ -22,6 +22,11 @@ typedef enum {
 
 static int g_left_column_idx = 0;
 static int g_right_column_idx = 0;
+
+#define CURSOR_HISTORY_MAX (PATH_MAX / 2)
+static int g_cursor_history[CURSOR_HISTORY_MAX]; // ~8KB on Linux
+static int g_cursor_history_count = 0;
+
 static char g_msg[4096] = "";
 static msg_type_t g_msg_type;
 static int g_msg_line_count = 0;

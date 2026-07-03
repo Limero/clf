@@ -118,12 +118,30 @@ static char *nav_get_prompt_input(const char *prompt, const char *initial) {
   }
 }
 
+static void nav_cursor_history_push(const int idx) {
+  if (!OPT_CURSOR_HISTORY)
+    return;
+  if (g_cursor_history_count < CURSOR_HISTORY_MAX)
+    g_cursor_history[g_cursor_history_count++] = idx;
+}
+
+static int nav_cursor_history_pop(void) {
+  if (!OPT_CURSOR_HISTORY || g_cursor_history_count == 0)
+    return 0;
+  return g_cursor_history[--g_cursor_history_count];
+}
+
+static void nav_cursor_history_clear(void) {
+  g_cursor_history_count = 0;
+}
+
 static void nav_move_to_line(const int l) {
   if (g_cursor.idx == l)
     return;
   g_update.dir_right = true;
   g_cursor.idx = l;
   g_right_column_idx = 0;
+  nav_cursor_history_clear();
 }
 
 static void nav_move_top(void) {
@@ -147,6 +165,7 @@ static void nav_move_up(const int n) {
   g_update.dir_right = true;
   g_cursor.idx -= n;
   g_right_column_idx = 0;
+  nav_cursor_history_clear();
 }
 
 static void nav_move_down(const int n) {
@@ -162,18 +181,21 @@ static void nav_move_down(const int n) {
   g_update.dir_right = true;
   g_cursor.idx += n;
   g_right_column_idx = 0;
+  nav_cursor_history_clear();
 }
 
 static void nav_move_page_up(void) {
   g_update.dir_right = true;
   g_cursor.idx = MAX(g_cursor.idx - tb_height() / 2, 0);
   g_right_column_idx = 0;
+  nav_cursor_history_clear();
 }
 
 static void nav_move_page_down(void) {
   g_update.dir_right = true;
   g_cursor.idx = MIN(g_cursor.idx + tb_height() / 2, g_items_in_middle_dir - 1);
   g_right_column_idx = 0;
+  nav_cursor_history_clear();
 }
 
 static void nav_dir_back(void) {
@@ -197,6 +219,7 @@ static void nav_dir_back(void) {
     g_msg_type = MSG_TYPE_ERROR;
     return;
   }
+  nav_cursor_history_push(g_right_column_idx);
   g_right_column_idx = g_cursor.idx;
   g_cursor.idx = g_left_column_idx;
   g_cursor.name[0] = '\0';
@@ -232,7 +255,7 @@ static void nav_dir_enter(void) {
   }
   g_cursor.idx = g_right_column_idx;
   g_cursor.name[0] = '\0';
-  g_right_column_idx = 0;
+  g_right_column_idx = nav_cursor_history_pop();
 }
 
 static void nav_switch_mode(const modes_t new_mode) {
@@ -504,6 +527,7 @@ static int nav_cd_prev(const int repeat) {
   g_cursor.idx = 0;
   g_right_column_idx = 0;
   g_cursor.name[0] = '\0';
+  nav_cursor_history_clear();
   return 0;
 }
 

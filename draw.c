@@ -430,6 +430,56 @@ static void draw_middle_column(const int offset_x, const int width) {
   clear_range(offset_x, width + 1, y, tb_height() - 2);
 }
 
+// Rescan the right column's directory. Returns 0 on success, or the scandir errno on failure.
+static unsigned int reload_dir_right(void) {
+  static char prev_path[PATH_MAX * 2] = "";
+
+  char new_path[PATH_MAX * 2];
+  const int needed = snprintf(new_path, sizeof new_path, "%s/%s", g_cwd, g_cursor.name);
+  const bool path_ok = needed >= 0 && needed < (int)sizeof new_path;
+  const bool same_dir = path_ok && strcmp(new_path, prev_path) == 0;
+
+  char prev_name[sizeof g_cursor.name] = "";
+  if (same_dir && g_namelist_right != NULL && g_right_column_idx < g_items_in_right_dir)
+    strlcpy(prev_name, g_namelist_right[g_right_column_idx]->d_name, sizeof prev_name);
+
+  if (g_namelist_right != NULL) {
+    for (int i = 0; i < g_items_in_right_dir; i++)
+      free(g_namelist_right[i]);
+    free(g_namelist_right);
+  }
+
+  const int n = scandir(g_cursor.name, &g_namelist_right, filter_dir, compare_dirs_first);
+  g_update.dir_right = false;
+
+  if (n == -1) {
+    g_namelist_right = NULL;
+    g_items_in_right_dir = 0;
+    prev_path[0] = '\0';
+    return errno;
+  }
+
+  g_items_in_right_dir = n;
+  if (path_ok)
+    strlcpy(prev_path, new_path, sizeof prev_path);
+  else
+    prev_path[0] = '\0';
+
+  // When items are added/removed with commands the cursor may land on the wrong item
+  if (g_right_column_idx >= n) {
+    g_right_column_idx = MAX(0, g_items_in_right_dir - 1);
+  } else if (same_dir && prev_name[0] != '\0' && strcmp(g_namelist_right[g_right_column_idx]->d_name, prev_name) != 0) {
+    for (int i = 0; i < n; i++) {
+      if (strcmp(g_namelist_right[i]->d_name, prev_name) == 0) {
+        g_right_column_idx = i;
+        break;
+      }
+    }
+  }
+
+  return 0;
+}
+
 static void draw_right_column(const int offset_x, const int width) {
   int y = 1;
 
@@ -440,55 +490,27 @@ static void draw_right_column(const int offset_x, const int width) {
   const int full_right_width = tb_width() - offset_x;
 
   if (g_update.dir_right) {
-    char prev_name[sizeof g_cursor.name] = "";
-    if (g_namelist_right != NULL && g_right_column_idx < g_items_in_right_dir)
-      strlcpy(prev_name, g_namelist_right[g_right_column_idx]->d_name, sizeof prev_name);
-
-    if (g_namelist_right != NULL) {
-      for (int i = 0; i < g_items_in_right_dir; i++) {
-        free(g_namelist_right[i]);
+    const int status = reload_dir_right();
+    switch (status) {
+    case 0:
+      clear_range(offset_x, full_right_width, 1, tb_height() - 1);
+      break;
+    case ENOTDIR:
+      if (g_current_mode != MODE_COMMAND || g_search_idx_before >= 0) {
+        if (!g_preview_needs_redraw && preview_is_current(g_cursor.name))
+          return;
+        g_preview_needs_redraw = false;
+        clear_range(offset_x, full_right_width, 1, tb_height() - (g_msg_line_count ? g_msg_line_count : 1));
+        preview_start(offset_x, g_cursor.name);
       }
-      free(g_namelist_right);
-    }
-
-    const int n = scandir(g_cursor.name, &g_namelist_right, filter_dir, compare_dirs_first);
-    g_update.dir_right = false;
-    if (n == -1) {
-      g_namelist_right = NULL;
-      g_items_in_right_dir = 0;
-      switch (errno) {
-      case ENOTDIR:
-        if (g_current_mode != MODE_COMMAND || g_search_idx_before >= 0) {
-          if (!g_preview_needs_redraw && preview_is_current(g_cursor.name))
-            return;
-          g_preview_needs_redraw = false;
-          clear_range(offset_x, full_right_width, 1, tb_height() - (g_msg_line_count ? g_msg_line_count : 1));
-          preview_start(offset_x, g_cursor.name);
-        }
-        return;
-      case ENOENT:
-        clear_range(offset_x, full_right_width, 1, tb_height() - 1);
-        return;
-      default:
-        clear_range(offset_x, full_right_width, 1, tb_height() - 1);
-        tb_print(offset_x + 2, y, COLOR_REVERSE, COLOR_DEFAULT, strerror(errno));
-        return;
-      }
-    }
-
-    g_items_in_right_dir = n;
-    clear_range(offset_x, full_right_width, 1, tb_height() - 1);
-
-    // When items are added/removed with commands the cursor may land on the wrong item
-    if (g_right_column_idx >= n) {
-      g_right_column_idx = MAX(0, g_items_in_right_dir - 1);
-    } else if (prev_name[0] != '\0' && strcmp(g_namelist_right[g_right_column_idx]->d_name, prev_name) != 0) {
-      for (int i = 0; i < n; i++) {
-        if (strcmp(g_namelist_right[i]->d_name, prev_name) == 0) {
-          g_right_column_idx = i;
-          break;
-        }
-      }
+      return;
+    case ENOENT:
+      clear_range(offset_x, full_right_width, 1, tb_height() - 1);
+      return;
+    default:
+      clear_range(offset_x, full_right_width, 1, tb_height() - 1);
+      tb_print(offset_x + 2, y, COLOR_REVERSE, COLOR_DEFAULT, strerror(status));
+      return;
     }
   }
 
