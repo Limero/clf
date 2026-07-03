@@ -547,10 +547,12 @@ static const int BUILTIN_ACTIONS_LEN = sizeof(BUILTIN_ACTIONS) / sizeof(BUILTIN_
 // returns true if program should exit
 static bool nav_execute_cmd(const char *cmd, const int repeat) {
   if (cmd[0] == ':') {
+    cursor_snapshot_dir();
     os_exec_output_deferred(cmd + 1, "", draw_status_running_command, OPT_CMD_INDICATOR_DELAY_MS);
     g_update.dir_left = true;
     g_update.dir_middle = true;
     g_update.dir_right = true;
+    cursor_jump_to_new();
     return false;
   }
   for (int j = 0; j < BUILTIN_ACTIONS_LEN; j++) {
@@ -715,11 +717,13 @@ static int nav_handle_event_command(const struct tb_event *ev) {
       nav_switch_mode(MODE_NORMAL);
       return 0;
     }
+    cursor_snapshot_dir();
     os_exec_output_deferred(g_current_command.chars, "", draw_status_running_command, OPT_CMD_INDICATOR_DELAY_MS);
     nav_switch_mode(MODE_NORMAL);
     g_update.dir_left = true;
     g_update.dir_middle = true;
     g_update.dir_right = true;
+    cursor_jump_to_new();
     return 0;
   }
 

@@ -13,7 +13,6 @@
 * Smarter cursor position when toggling hidden files
 * Remember cursor position in right column when moving back multiple directories
 * Remember cursor position in right column for all directories (it's currently reset when moving up/down)
-* Move cursor to new file/dir after commands, touch/mkdir/etc
 * Show progress for copy/move
 * Support running commands with fish shell, instead of falling back on bash
 * 'smartcase' config option (if pattern has uppercase, treat as case-sensitive)

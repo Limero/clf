@@ -60,6 +60,9 @@ static int g_items_in_middle_dir = 0;
 static int g_items_in_right_dir = 0;
 static int g_search_idx_before = -1;
 
+static char **g_namelist_snapshot = NULL;
+static int g_items_in_snapshot = 0;
+
 static struct {
   bool dir_left;
   bool dir_middle;

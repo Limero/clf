@@ -84,6 +84,11 @@ const unsigned int OPT_CMD_INDICATOR_DELAY_MS = 80;
 
 // -- The options below have a performance impact, disable for a minimal build --
 
+// After running a shell command, move cursor to the first file/dir that didn't exist before
+// This uses a snapshot of directory listing before and after command execution
+// Has a slight performance impact (all filenames are duplicated in memory per command)
+const unsigned int OPT_CURSOR_TO_NEW_FILE = 1;
+
 // Run commands in $SHELL with rc files sourced (aliases available, slightly slower startup)
 // Set to 0 to use /bin/sh directly (faster, no aliases)
 const unsigned int OPT_FULL_SHELL = 1;

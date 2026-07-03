@@ -92,6 +92,65 @@ void set_cursor_idx_to_name(const char *name) {
   }
 }
 
+static void cursor_free_snapshot(void) {
+  for (int i = 0; i < g_items_in_snapshot; i++) {
+    free(g_namelist_snapshot[i]);
+  }
+  free(g_namelist_snapshot);
+  g_namelist_snapshot = NULL;
+  g_items_in_snapshot = 0;
+}
+
+void cursor_snapshot_dir(void) {
+  if (!OPT_CURSOR_TO_NEW_FILE)
+    return;
+
+  cursor_free_snapshot();
+
+  if (g_namelist_middle == NULL)
+    return;
+
+  g_namelist_snapshot = calloc((size_t)g_items_in_middle_dir, sizeof(*g_namelist_snapshot));
+  if (g_namelist_snapshot == NULL)
+    return;
+
+  for (int i = 0; i < g_items_in_middle_dir; i++) {
+    g_namelist_snapshot[i] = strdup(g_namelist_middle[i]->d_name);
+    if (g_namelist_snapshot[i] == NULL) {
+      for (int j = 0; j < i; j++) {
+        free(g_namelist_snapshot[j]);
+      }
+      free(g_namelist_snapshot);
+      g_namelist_snapshot = NULL;
+      return;
+    }
+  }
+  g_items_in_snapshot = g_items_in_middle_dir;
+}
+
+void cursor_jump_to_new(void) {
+  if (!OPT_CURSOR_TO_NEW_FILE || g_namelist_snapshot == NULL)
+    return;
+
+  reload_dir_middle();
+
+  for (int i = 0; i < g_items_in_middle_dir; i++) {
+    bool found = false;
+    for (int j = 0; j < g_items_in_snapshot; j++) {
+      if (strcmp(g_namelist_middle[i]->d_name, g_namelist_snapshot[j]) == 0) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      g_cursor.idx = i;
+      break;
+    }
+  }
+
+  cursor_free_snapshot();
+}
+
 // Since strcasestr is nonstandard, we always define our own
 char *strcasestr(const char *haystack, const char *needle) {
   if (!*needle)
