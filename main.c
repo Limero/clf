@@ -94,17 +94,21 @@ int main(int argc, char **argv) {
   struct tb_event ev;
 
   tb_init();
-  copy_init();
+  copy_read_clipboard();
 
   for (;;) {
     draw_screen(repeat);
 
-    if (OPT_DIR_POLL_INTERVAL_MS > 0) {
-      const int ret = tb_peek_event(&ev, OPT_DIR_POLL_INTERVAL_MS);
+    if (OPT_POLL_INTERVAL_MS > 0) {
+      const int ret = tb_peek_event(&ev, OPT_POLL_INTERVAL_MS);
       if (ret == TB_ERR_NO_EVENT) {
-        g_update.dir_left = true;
-        g_update.dir_middle = true;
-        g_update.dir_right = true;
+        if (OPT_POLL_CLIPBOARD)
+          copy_read_clipboard();
+        if (OPT_POLL_DIR_CHANGES) {
+          g_update.dir_left = true;
+          g_update.dir_middle = true;
+          g_update.dir_right = true;
+        }
         continue;
       }
     } else {

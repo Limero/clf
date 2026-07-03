@@ -105,6 +105,12 @@ const unsigned int OPT_MULTISELECT = 1;
 // Will allocate an extra ~40KB static memory to store up to 10 entries
 const unsigned int OPT_CMD_HISTORY = 1;
 
-// Poll interval in ms for detecting external directory changes (0 to disable)
-// Non-zero causes periodic redraw and scandir of all visible directories
-const unsigned int OPT_DIR_POLL_INTERVAL_MS = 500;
+// Poll interval in ms for directory changes and clipboard sync (0 to disable)
+const unsigned int OPT_POLL_INTERVAL_MS = 500;
+
+// Poll directories for external changes (requires OPT_POLL_INTERVAL_MS > 0)
+const unsigned int OPT_POLL_DIR_CHANGES = 1;
+
+// Poll clipboard for yank highlights from other clf instances (requires OPT_POLL_INTERVAL_MS > 0)
+// Pasting from another instance works regardless; this only updates the visual indicator
+const unsigned int OPT_POLL_CLIPBOARD = 1;

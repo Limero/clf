@@ -128,7 +128,7 @@ void copy_yank(const char *paths[], const int count, const bool delete_source_on
   close(fd);
 }
 
-void copy_init(void) {
+static void copy_read_clipboard(void) {
   g_yanked_count = 0;
   const int fd = open(CLIPBOARD_FILE, O_RDONLY);
   if (fd == -1)
