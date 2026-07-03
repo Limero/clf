@@ -239,8 +239,8 @@ static const char *ansi_skip_escape(const char *p, const char *end, ansi_state_t
 // Expands a tab at position x to the next tab stop.
 // Writes spaces with given fg/bg to termbox.
 // Returns the new x position after expansion.
-static inline int ansi_expand_tab(const int x, const int y, const int max_x, const int tab_width, const uint16_t fg,
-                                  const uint16_t bg) {
+static inline int ansi_expand_tab(const int x, const int y, const int max_x, const unsigned int tab_width,
+                                  const uint16_t fg, const uint16_t bg) {
   int stop = ((x / tab_width) + 1) * tab_width;
   if (stop > max_x)
     stop = max_x;
@@ -263,7 +263,7 @@ static inline const char *ansi_find_seg_end(const char *p, const char *end) {
 // false, text clips at max_x (same-line).  state tracks ANSI attributes across
 // calls.  Returns the new x position after rendering.
 static int render_ansi_str(const char *start, const int len, int x, int *y, const int max_x, const bool wrap,
-                           const int bottom_y, bool *truncated, ansi_state_t *state) {
+                           const unsigned int tab_width, int bottom_y, bool *truncated, ansi_state_t *state) {
   const int x_start = x;
   const char *p = start;
   const char *line_end = start + len;
@@ -274,7 +274,7 @@ static int render_ansi_str(const char *start, const int len, int x, int *y, cons
       continue;
     }
     if (*p == '\t') {
-      x = ansi_expand_tab(x, *y, max_x, (int)TAB_WIDTH, state->fg, state->bg);
+      x = ansi_expand_tab(x, *y, max_x, tab_width, state->fg, state->bg);
       p++;
       continue;
     }

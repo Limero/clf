@@ -72,7 +72,8 @@ static void render_ansi_line(const int preview_x, const int preview_width, const
   }
 
   const int y_before = *y;
-  render_ansi_str(buf, (int)len, preview_x, y, preview_x + preview_width, true, preview_bottom, truncated, state);
+  render_ansi_str(buf, (int)len, preview_x, y, preview_x + preview_width, true, TAB_WIDTH, preview_bottom, truncated,
+                  state);
 
   for (int line = y_before + 1; line <= *y && !*truncated; line++) {
     (*lsp)++;

@@ -614,7 +614,8 @@ static int render_multiline_msg(const int bottom_y, const int line_count) {
       x = 7;
     }
 
-    x = render_ansi_str(start, len, x, &y, tb_width(), false, 0, NULL, &state);
+    const unsigned int tab_width = 8; // Using hardcoded 8 tab spaces so output from commands like ls looks correct
+    x = render_ansi_str(start, len, x, &y, tb_width(), false, tab_width, 0, NULL, &state);
 
     start = end ? end + 1 : start + len;
   }

@@ -2,7 +2,7 @@
 
 ## Bugs
 
-* Indentation of `:ls` is uneven because we use `TAB_WIDTH` instead of fixed 8 spaces
+
 
 ## Features
 
