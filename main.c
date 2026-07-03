@@ -98,7 +98,18 @@ int main(int argc, char **argv) {
 
   for (;;) {
     draw_screen(repeat);
-    tb_poll_event(&ev);
+
+    if (OPT_DIR_POLL_INTERVAL_MS > 0) {
+      const int ret = tb_peek_event(&ev, OPT_DIR_POLL_INTERVAL_MS);
+      if (ret == TB_ERR_NO_EVENT) {
+        g_update.dir_left = true;
+        g_update.dir_middle = true;
+        g_update.dir_right = true;
+        continue;
+      }
+    } else {
+      tb_poll_event(&ev);
+    }
 
     switch (nav_handle_event(&ev, &repeat)) {
     case -1:
