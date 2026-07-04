@@ -478,7 +478,7 @@ static void test_render_with_escape(void) {
     bool truncated = false;
     int y = 0;
 
-    render_ansi_str("\033[31mred\033[0mnormal", 20, 0, &y, 80, false, 4, 24, &truncated, &state);
+    render_ansi_str("\033[31mred\033[0mnormal", 18, 0, &y, 80, false, 4, 24, &truncated, &state);
     assert_int(tb_fake_get_cell(0, 0).ch, ==, 'r');
     assert_int(tb_fake_get_cell(0, 0).fg, ==, TB_RED);
     assert_int(tb_fake_get_cell(2, 0).ch, ==, 'd');
