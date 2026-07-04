@@ -11,6 +11,7 @@
 #include "os_test.c"
 #include "preview_test.c"
 #include "sixel_test.c"
+#include "status_test.c"
 
 static int count_test_files(const char *base_path) {
   int count = 0;
@@ -50,9 +51,16 @@ Test main_tests[] = {
 };
 
 Suite test_suites[] = {
-    {"main", main_tests}, {"color", color_tests},     {"complete", complete_tests},
-    {"copy", copy_tests}, {"draw", draw_tests},       {"nav", nav_tests},
-    {"os", os_tests},     {"preview", preview_tests}, {"sixel", sixel_tests},
+    {"main", main_tests},
+    {"color", color_tests},
+    {"complete", complete_tests},
+    {"copy", copy_tests},
+    {"draw", draw_tests},
+    {"nav", nav_tests},
+    {"os", os_tests},
+    {"preview", preview_tests},
+    {"sixel", sixel_tests},
+    {"status", status_tests},
     {NULL, NULL},
 };
 
