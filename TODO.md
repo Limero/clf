@@ -17,7 +17,6 @@
 * Consider implementing scrollable pager for long command output instead of capping it
 * Investigate supporting image previews
 * Support truecolor in preview and command output for programs like `bat` (set TB_OPT_ATTR_W)
-* Consider full mouse support. Currently only scrolling is implemented (if added, update readme)
 * Show error messages over multiple lines
 
 ## General improvements

@@ -240,6 +240,8 @@ static void nav_dir_enter(void) {
         os_exec("vi", g_cursor.name); // fallback
       }
       tb_init();
+      if (OPT_MOUSE)
+        tb_set_input_mode(TB_INPUT_ESC | TB_INPUT_MOUSE);
       preview_invalidate();
       return;
     default:
@@ -267,6 +269,8 @@ static void nav_switch_mode(const modes_t new_mode) {
   case MODE_NORMAL:
     g_current_mode = MODE_NORMAL;
     tb_hide_cursor();
+    if (OPT_MOUSE)
+      tb_set_input_mode(TB_INPUT_ESC | TB_INPUT_MOUSE);
     break;
   }
 }
@@ -475,6 +479,8 @@ static int nav_shell(const int repeat) {
   tb_shutdown();
   os_exec("$SHELL", "");
   tb_init();
+  if (OPT_MOUSE)
+    tb_set_input_mode(TB_INPUT_ESC | TB_INPUT_MOUSE);
   g_update.dir_right = true;
   g_preview_needs_redraw = true;
   return 0;
@@ -649,6 +655,49 @@ static int nav_handle_event_character_normal(const struct tb_event *ev, int *rep
   return 0;
 }
 
+static int nav_handle_event_mouse_normal(const struct tb_event *ev) {
+  const int cw = tb_width() / 6;
+
+  switch (ev->key) {
+  case TB_KEY_MOUSE_WHEEL_UP:
+    nav_move_up(3);
+    return 0;
+  case TB_KEY_MOUSE_WHEEL_DOWN:
+    nav_move_down(3);
+    return 0;
+  case TB_KEY_MOUSE_LEFT: {
+    if (ev->x < cw) {
+      const int idx = mouse_left_column_idx(ev->y);
+      if (idx < 0)
+        break;
+      g_left_column_idx = idx;
+      nav_dir_back();
+    } else if (ev->x < cw * 3 + 1) {
+      const int idx = mouse_middle_column_idx(ev->y);
+      if (idx < 0)
+        break;
+      if (idx == g_cursor.idx)
+        nav_dir_enter();
+      else
+        nav_move_to_line(idx);
+    } else {
+      const int idx = mouse_right_column_idx(ev->y);
+      if (idx < 0)
+        break;
+      g_right_column_idx = idx;
+    }
+    return 0;
+  }
+  case TB_KEY_MOUSE_RIGHT:
+    nav_dir_back();
+    return 0;
+  case TB_KEY_MOUSE_MIDDLE:
+    nav_dir_enter();
+    return 0;
+  }
+  return 0;
+}
+
 static int nav_handle_event_normal(const struct tb_event *ev, int *repeat) {
   if (ev->ch)
     return nav_handle_event_character_normal(ev, repeat);
@@ -784,6 +833,10 @@ int nav_handle_event(const struct tb_event *ev, int *repeat) {
     g_update.dir_right = true;
     g_preview_needs_redraw = true;
     tb_clear();
+    return 0;
+  case TB_EVENT_MOUSE:
+    if (OPT_MOUSE && g_current_mode == MODE_NORMAL)
+      return nav_handle_event_mouse_normal(ev);
     return 0;
   }
 

@@ -48,6 +48,17 @@ All character keybinds below are configurable in `KEY_COMMANDS[]` in [config.h](
 * `Ctrl+R` - refresh directories
 * `q`, `Ctrl+C`, or `:q` - exit
 
+## Mouse support
+
+Optional mouse input is available (set `OPT_MOUSE` in config.h to enable)
+
+* `Left click` - select file/directory; clicking an already-selected item opens it
+* `Middle click` - enter directory or open file
+* `Right click` - go to parent directory
+* `Scroll wheel` - move up/down through the file list
+
+Hold `Shift` while dragging to select text in the terminal.
+
 ## Preview/open
 
 To show file previews, it calls a script named `scope` in your `$PATH`. The arguments are: `name of the current file`, `columns of the preview window` and `lines of the preview window`. If `scope` is not found, it falls back to `head -n $LINES` for previews.
@@ -81,7 +92,6 @@ For developers, there are additional commands in the [Makefile](Makefile), see `
 * No non-core features that would require adding significant extra code or complexity
 * Stateless - nothing is saved, so command history is not persistent
 * Focuses on POSIX - Linux/BSD/macOS only
-* Keyboard navigation only
 * Not using filesystem watchers (inotify/kqueue). Directory changes are detected through polling (500ms by default), since the extra platform-specific code isn't worth it.
 * Single binary with no runtime dependencies
 * Once all core features are added, the program will be considered complete and will focus only on bug fixes and performance/efficiency improvements. See [TODO](TODO.md) for a list of some of the remaining items

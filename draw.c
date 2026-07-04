@@ -381,6 +381,31 @@ static void draw_left_column(const int offset_x, const int width) {
   clear_range(offset_x, width + 1, y, tb_height() - 2);
 }
 
+static int g_middle_start_idx = 0;
+
+static int mouse_left_column_idx(const int y) {
+  if (y < 1 || y >= tb_height() - 1 || g_items_in_left_dir == 0)
+    return -1;
+  const int start = (g_left_column_idx >= tb_height() - 2) ? g_left_column_idx - (tb_height() - 3) : 0;
+  const int idx = start + (y - 1);
+  return idx < g_items_in_left_dir ? idx : -1;
+}
+
+static int mouse_middle_column_idx(const int y) {
+  if (y < 1 || y >= tb_height() - 1 || g_items_in_middle_dir == 0)
+    return -1;
+  const int idx = g_middle_start_idx + (y - 1);
+  return idx < g_items_in_middle_dir ? idx : -1;
+}
+
+static int mouse_right_column_idx(const int y) {
+  if (y < 1 || y >= tb_height() - 1 || g_items_in_right_dir == 0)
+    return -1;
+  const int start = (g_right_column_idx >= tb_height() - 2) ? g_right_column_idx - (tb_height() - 3) : 0;
+  const int idx = start + (y - 1);
+  return idx < g_items_in_right_dir ? idx : -1;
+}
+
 static void draw_middle_column(const int offset_x, const int width) {
   reload_dir_middle();
 
@@ -391,29 +416,28 @@ static void draw_middle_column(const int offset_x, const int width) {
     return;
   }
 
-  static int start_idx = 0;
   const int view_height = MAX(tb_height() - 2, 1);
 
   const int max_start = MAX(0, g_items_in_middle_dir - view_height);
-  if (start_idx > max_start) {
-    start_idx = max_start;
+  if (g_middle_start_idx > max_start) {
+    g_middle_start_idx = max_start;
   }
 
-  if (g_cursor.idx < start_idx) {
-    start_idx = g_cursor.idx;
-  } else if (g_cursor.idx >= start_idx + view_height) {
-    start_idx = g_cursor.idx - (view_height - 1);
-    if (start_idx < 0) {
-      start_idx = 0;
-    } else if (start_idx > max_start) {
-      start_idx = max_start;
+  if (g_cursor.idx < g_middle_start_idx) {
+    g_middle_start_idx = g_cursor.idx;
+  } else if (g_cursor.idx >= g_middle_start_idx + view_height) {
+    g_middle_start_idx = g_cursor.idx - (view_height - 1);
+    if (g_middle_start_idx < 0) {
+      g_middle_start_idx = 0;
+    } else if (g_middle_start_idx > max_start) {
+      g_middle_start_idx = max_start;
     }
   }
 
-  const int stop_idx = MIN(start_idx + view_height, g_items_in_middle_dir);
+  const int stop_idx = MIN(g_middle_start_idx + view_height, g_items_in_middle_dir);
   const int number_width = OPT_NUMBER ? int_digits(g_items_in_middle_dir) : 0;
 
-  for (int i = start_idx; i < stop_idx; i++) {
+  for (int i = g_middle_start_idx; i < stop_idx; i++) {
     if (i == g_cursor.idx) {
       strlcpy(g_cursor.name, g_namelist_middle[i]->d_name, sizeof(g_cursor.name));
     }

@@ -127,3 +127,6 @@ const unsigned int OPT_POLL_DIR_CHANGES = 1;
 // Poll clipboard for yank highlights from other clf instances (requires OPT_POLL_INTERVAL_MS > 0)
 // Pasting from another instance works regardless; this only updates the visual indicator
 const unsigned int OPT_POLL_CLIPBOARD = 1;
+
+// Enable mouse support: click to select files, scroll wheel to navigate, right-click to go back
+const unsigned int OPT_MOUSE = 0;

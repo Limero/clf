@@ -94,6 +94,8 @@ int main(int argc, char **argv) {
   struct tb_event ev;
 
   tb_init();
+  if (OPT_MOUSE)
+    tb_set_input_mode(TB_INPUT_ESC | TB_INPUT_MOUSE);
   copy_read_clipboard();
 
   for (;;) {
