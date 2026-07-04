@@ -1,4 +1,4 @@
-#include "complete.c"
+#include "../complete.c"
 #include "test.c"
 
 static void test_word_extraction(void) {

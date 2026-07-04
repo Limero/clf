@@ -1,4 +1,4 @@
-#include "nav.c"
+#include "../nav.c"
 #include "test.c"
 
 static void test_locate_forward(void) {

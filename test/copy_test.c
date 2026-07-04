@@ -1,5 +1,5 @@
 #define CLIPBOARD_FILE "/tmp/clf-test-clipboard"
-#include "copy.c"
+#include "../copy.c"
 #include "test.c"
 
 static void test_copy_file(void) {

@@ -18,7 +18,7 @@ run: clean $(TARGET)
 	./$(TARGET)
 
 clean:
-	@rm -f $(TARGET) $(TARGET)-test
+	@rm -f $(TARGET) test/$(TARGET)-test
 
 install: $(TARGET)
 	cp $(TARGET) ~/.local/bin/
@@ -29,11 +29,11 @@ debug: $(TARGET)
 release: CFLAGS = -std=c99 -Wall -Werror -Wextra -pedantic -Wno-unused-parameter -O3 -flto -DNDEBUG
 release: $(TARGET)
 
-test: test-all.c
-	$(CC) $(CFLAGS) -Wno-unused-variable -Wno-unused-function $(DEFINES) -o $(TARGET)-test test-all.c && time ./$(TARGET)-test
+test: test/test-all.c
+	$(CC) $(CFLAGS) -Wno-unused-variable -Wno-unused-function $(DEFINES) -o test/$(TARGET)-test test/test-all.c && time ./test/$(TARGET)-test
 
 lint:
-	clang-format -i $(ALL_SRCS) $(HEADERS)
+	clang-format -i $(ALL_SRCS) $(HEADERS) $(wildcard test/*.c) $(wildcard test/*.h)
 
 help:
 	@echo "Available targets:"

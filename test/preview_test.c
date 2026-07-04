@@ -1,4 +1,4 @@
-#include "preview.c"
+#include "../preview.c"
 #include "test.c"
 
 static void test_preview_invalidate(void) {

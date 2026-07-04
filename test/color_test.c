@@ -1,4 +1,4 @@
-#include "color.c"
+#include "../color.c"
 #include "test.c"
 
 static void test_ansi_basic_fg(void) {

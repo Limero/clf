@@ -55,7 +55,7 @@ Suite test_suites[] = {
 };
 
 void test_all_testfiles_included(void) {
-  assert_int(count_test_files("."), ==, sizeof(test_suites) / sizeof(test_suites[0]) - 2);
+  assert_int(count_test_files("test"), ==, sizeof(test_suites) / sizeof(test_suites[0]) - 2);
 }
 
 int main(void) {

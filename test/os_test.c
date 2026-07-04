@@ -1,4 +1,4 @@
-#include "os.c"
+#include "../os.c"
 #include "test.c"
 
 static void test_os_exec_output(void) {
