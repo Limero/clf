@@ -68,6 +68,12 @@ static void reload_dir_middle(void) {
   g_items_in_middle_dir = n;
   g_update.dir_middle = false;
 
+  if (OPT_POLL_DIR_CHANGES_MTIME) {
+    struct stat _st;
+    if (stat(g_cwd, &_st) == 0)
+      g_last_mtim_middle = _st.st_mtim;
+  }
+
   // When items are added/removed with commands the cursor may land on the wrong item
   if (g_cursor.idx >= n) {
     g_cursor.idx = MAX(0, g_items_in_middle_dir - 1);
@@ -324,6 +330,12 @@ static void draw_left_column(const int offset_x, const int width) {
     if (g_left_column_idx >= g_items_in_left_dir)
       g_left_column_idx = MAX(0, g_items_in_left_dir - 1);
     g_update.dir_left = false;
+
+    if (OPT_POLL_DIR_CHANGES_MTIME) {
+      struct stat _st;
+      if (stat("../", &_st) == 0)
+        g_last_mtim_left = _st.st_mtim;
+    }
   }
 
   if (g_items_in_left_dir == 0) {
@@ -464,6 +476,12 @@ static unsigned int reload_dir_right(void) {
     strlcpy(prev_path, new_path, sizeof prev_path);
   else
     prev_path[0] = '\0';
+
+  if (OPT_POLL_DIR_CHANGES_MTIME) {
+    struct stat _st;
+    if (path_ok && stat(new_path, &_st) == 0)
+      g_last_mtim_right = _st.st_mtim;
+  }
 
   // When items are added/removed with commands the cursor may land on the wrong item
   if (g_right_column_idx >= n) {

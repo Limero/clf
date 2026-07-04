@@ -9,6 +9,7 @@
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdlib.h>
+#include <sys/stat.h>
 
 typedef enum {
   MODE_NORMAL,
@@ -74,6 +75,12 @@ static struct {
   bool dir_middle;
   bool dir_right;
 } g_update = {true, true, true};
+
+#define MTIM_EQ(a, b) ((a).tv_sec == (b).tv_sec && (a).tv_nsec == (b).tv_nsec)
+
+static struct timespec g_last_mtim_left;
+static struct timespec g_last_mtim_middle;
+static struct timespec g_last_mtim_right;
 
 static struct dirent **g_namelist_left = NULL;
 static struct dirent **g_namelist_middle = NULL;

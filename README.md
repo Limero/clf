@@ -82,6 +82,7 @@ For developers, there are additional commands in the [Makefile](Makefile), see `
 * Stateless - nothing is saved, so command history is not persistent
 * Focuses on POSIX - Linux/BSD/macOS only
 * Keyboard navigation only
+* Not using filesystem watchers (inotify/kqueue). Directory changes are detected through polling (500ms by default), since the extra platform-specific code isn't worth it.
 * Single binary with no runtime dependencies
 * Once all core features are added, the program will be considered complete and will focus only on bug fixes and performance/efficiency improvements. See [TODO](TODO.md) for a list of some of the remaining items
 

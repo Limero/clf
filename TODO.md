@@ -6,7 +6,6 @@
 
 ## Features
 
-* Monitor filesystem events to update directories. inotify (Linux) and kqueue (macOS/BSD) - [File Watcher in C](https://www.youtube.com/watch?v=07sXGHxjbRI)
 * Different colors for executable files (use `access()` and string concat for ../ to work in left col)
 * Smarter cursor position when toggling hidden files
 * Remember cursor position in right column for all directories (it's currently reset when moving up/down)

@@ -82,6 +82,15 @@ const unsigned int OPT_INCSEARCH = 1;
 // Prevents flickering for fast commands like :pwd
 const unsigned int OPT_CMD_INDICATOR_DELAY_MS = 80;
 
+// Only rescan directory when its modification timestamp (st_mtim) has changed since the last scan.
+// This avoids unnecessary scandir/malloc when nothing changed.
+// (automatically disabled if OPT_POLL_INTERVAL_MS = 0 or OPT_POLL_DIR_CHANGES = 0)
+//
+// Disable this if you observe stale directory listings in edge cases (e.g., busy
+// filesystems where mtime updates lag behind actual modifications, or NFS mounts
+// that don't propagate nanosecond timestamps).
+const unsigned int OPT_POLL_DIR_CHANGES_MTIME = 1;
+
 // -- The options below have a performance impact, disable for a minimal build --
 
 // After running a shell command, move cursor to the first file/dir that didn't exist before
