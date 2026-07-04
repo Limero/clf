@@ -315,6 +315,128 @@ static void test_copy_directory_into_self(void) {
   test_cleanup_files(c);
 }
 
+static void test_parse_clipboard_edge_cases(void) {
+  char paths[4][PATH_MAX];
+  bool is_move;
+
+  // no newline
+  {
+    char buf[] = "copy";
+    assert_int(parse_clipboard(buf, &is_move, paths, 4), ==, 0);
+  }
+
+  // unknown operation
+  {
+    char buf[] = "unknown\n/path\n";
+    assert_int(parse_clipboard(buf, &is_move, paths, 4), ==, 0);
+  }
+
+  // move operation
+  {
+    char buf[] = "move\n/path1\n/path2\n";
+    assert_int(parse_clipboard(buf, &is_move, paths, 4), ==, 2);
+    assert(is_move);
+    assert_string_equal(paths[0], "/path1");
+    assert_string_equal(paths[1], "/path2");
+  }
+
+  // empty lines in middle
+  {
+    char buf[] = "copy\n/path1\n\n/path2\n";
+    assert_int(parse_clipboard(buf, &is_move, paths, 4), ==, 2);
+    assert(!is_move);
+  }
+
+  // last path without trailing newline
+  {
+    char buf[] = "copy\n/path";
+    assert_int(parse_clipboard(buf, &is_move, paths, 4), ==, 1);
+  }
+
+  // max paths limit
+  {
+    char buf[] = "copy\n/a\n/b\n/c\n/d\n/e";
+    assert_int(parse_clipboard(buf, &is_move, paths, 2), ==, 2);
+  }
+}
+
+static void test_is_subpath_invalid(void) {
+  assert(!is_subpath("/nonexistent/path", "/tmp"));
+}
+
+static void test_copy_yank_count_zero(void) {
+  g_yanked_count = 99;
+  copy_yank(NULL, 0, false);
+  assert_int(g_yanked_count, ==, 99);
+}
+
+static void test_copy_paste_no_clipboard(void) {
+  unlink(CLIPBOARD_FILE);
+  assert(!copy_paste("/tmp"));
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+  test_assert_string_contains(g_msg, "No files in clipboard");
+}
+
+static void test_copy_paste_empty_clipboard(void) {
+  const int fd = open(CLIPBOARD_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  assert_int(fd, !=, -1);
+  close(fd);
+  assert(!copy_paste("/tmp"));
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+  test_assert_string_contains(g_msg, "empty clipboard");
+  unlink(CLIPBOARD_FILE);
+}
+
+static void test_copy_paste_invalid_format(void) {
+  const int fd = open(CLIPBOARD_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  assert_int(fd, !=, -1);
+  assert(write(fd, "garbage\nno paths", 16) == 16);
+  close(fd);
+  assert(!copy_paste("/tmp"));
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+  test_assert_string_contains(g_msg, "invalid clipboard");
+  unlink(CLIPBOARD_FILE);
+}
+
+static void test_copy_read_clipboard(void) {
+  const int fd = open(CLIPBOARD_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  assert_int(fd, !=, -1);
+  assert(write(fd, "copy\n/path/one\n/path/two\n", 24) == 24);
+  close(fd);
+
+  g_yanked_count = 99;
+  g_yanked_is_move = true;
+  g_yanked_paths[0][0] = '\0';
+
+  copy_read_clipboard();
+
+  assert_int(g_yanked_count, ==, 2);
+  assert(!g_yanked_is_move);
+  assert_string_equal(g_yanked_paths[0], "/path/one");
+  assert_string_equal(g_yanked_paths[1], "/path/two");
+
+  unlink(CLIPBOARD_FILE);
+}
+
+static void test_copy_read_clipboard_no_file(void) {
+  unlink(CLIPBOARD_FILE);
+  g_yanked_count = 99;
+  copy_read_clipboard();
+  assert_int(g_yanked_count, ==, 0);
+}
+
+static void test_copy_read_clipboard_empty(void) {
+  const int fd = open(CLIPBOARD_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  assert_int(fd, !=, -1);
+  close(fd);
+
+  g_yanked_count = 99;
+  copy_read_clipboard();
+  assert_int(g_yanked_count, ==, 0);
+
+  unlink(CLIPBOARD_FILE);
+}
+
 Test copy_tests[] = {
     {"/copy_file", test_copy_file},
     {"/copy_directory", test_copy_directory},
@@ -335,6 +457,14 @@ Test copy_tests[] = {
 
     // self-copy prevention
     {"/copy_directory_into_self", test_copy_directory_into_self},
-
+    {"/parse_clipboard_edge_cases", test_parse_clipboard_edge_cases},
+    {"/is_subpath_invalid", test_is_subpath_invalid},
+    {"/yank_count_zero", test_copy_yank_count_zero},
+    {"/paste_no_clipboard", test_copy_paste_no_clipboard},
+    {"/paste_empty_clipboard", test_copy_paste_empty_clipboard},
+    {"/paste_invalid_format", test_copy_paste_invalid_format},
+    {"/read_clipboard", test_copy_read_clipboard},
+    {"/read_clipboard_no_file", test_copy_read_clipboard_no_file},
+    {"/read_clipboard_empty", test_copy_read_clipboard_empty},
     {NULL, NULL},
 };
