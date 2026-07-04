@@ -269,6 +269,178 @@ static void test_set_cursor_idx_to_name(void) {
   test_cleanup_files(c);
 }
 
+static void test_int_digits(void) {
+  assert_int(int_digits(0), ==, 1);
+  assert_int(int_digits(9), ==, 1);
+  assert_int(int_digits(10), ==, 2);
+  assert_int(int_digits(99), ==, 2);
+  assert_int(int_digits(100), ==, 3);
+  assert_int(int_digits(999), ==, 3);
+  assert_int(int_digits(1000), ==, 4);
+}
+
+static void test_yank_bg(void) {
+  g_yanked_is_move = true;
+  assert_int(yank_bg(), ==, COLOR_YANK_MOVE);
+  g_yanked_is_move = false;
+  assert_int(yank_bg(), ==, COLOR_YANK_COPY);
+}
+
+static void test_is_yanked_entry(void) {
+  g_yanked_count = 2;
+  strlcpy(g_yanked_paths[0], "/tmp/yanked/one", sizeof g_yanked_paths[0]);
+  strlcpy(g_yanked_paths[1], "/tmp/yanked/two", sizeof g_yanked_paths[0]);
+
+  assert(is_yanked_entry("/tmp/yanked", "one"));
+  assert(is_yanked_entry("/tmp/yanked", "two"));
+  assert(!is_yanked_entry("/tmp/yanked", "three"));
+  assert(!is_yanked_entry("/tmp/other", "one"));
+}
+
+static void test_is_selected_in_dir(void) {
+  g_selected_count = 1;
+  strlcpy(g_selected_paths[0], "/tmp/sel/file", sizeof g_selected_paths[0]);
+
+  assert(is_selected_in_dir("/tmp/sel", "file"));
+  assert(!is_selected_in_dir("/tmp/sel", "other"));
+  assert(!is_selected_in_dir("/tmp", "file"));
+}
+
+static void test_search_name_matches(void) {
+  // case-insensitive match
+  strlcpy(g_current_command.chars, "foo", sizeof g_current_command.chars);
+  assert(search_name_matches("FooBar"));
+  assert(search_name_matches("myfoo"));
+  assert(!search_name_matches("bar"));
+
+  // empty needle matches everything
+  g_current_command.chars[0] = '\0';
+  assert(search_name_matches("anything"));
+}
+
+static void test_strcasestr_impl(void) {
+  // basic match
+  assert(strcasestr("Hello World", "world") != NULL);
+  // no match
+  assert(strcasestr("Hello World", "xyz") == NULL);
+  // empty needle matches everything
+  assert(strcasestr("anything", "") != NULL);
+  assert(*strcasestr("anything", "") == 'a');
+
+  // case-insensitive
+  char *r = strcasestr("FooBar", "oba");
+  assert(r != NULL);
+  assert_int(*r, ==, 'o');
+}
+
+static void test_filter_dir(void) {
+  g_show_hidden = false;
+  const char *c = __func__;
+  test_create_dir(c, "filt");
+  test_create_file(c, "filt/normal");
+  test_create_file(c, "filt/.hidden");
+
+  char dirpath[512];
+  snprintf(dirpath, sizeof dirpath, "/tmp/%s/filt", c);
+
+  struct dirent **entries = NULL;
+  int n = scandir(dirpath, &entries, NULL, alphasort);
+  assert_int(n, >=, 2);
+
+  for (int i = 0; i < n; i++) {
+    int r = filter_dir(entries[i]);
+    if (strcmp(entries[i]->d_name, ".") == 0 || strcmp(entries[i]->d_name, "..") == 0) {
+      assert_int(r, ==, 0);
+    } else if (strcmp(entries[i]->d_name, ".hidden") == 0) {
+      assert_int(r, ==, 0);
+    } else {
+      assert_int(r, ==, 1);
+    }
+    free(entries[i]);
+  }
+  free(entries);
+
+  g_show_hidden = true;
+  entries = NULL;
+  n = scandir(dirpath, &entries, NULL, alphasort);
+  bool found_hidden = false;
+  for (int i = 0; i < n; i++) {
+    int r = filter_dir(entries[i]);
+    if (strcmp(entries[i]->d_name, ".") == 0 || strcmp(entries[i]->d_name, "..") == 0) {
+      assert_int(r, ==, 0);
+    } else {
+      assert_int(r, ==, 1);
+    }
+    if (strcmp(entries[i]->d_name, ".hidden") == 0)
+      found_hidden = true;
+    free(entries[i]);
+  }
+  free(entries);
+  assert(found_hidden);
+
+  test_cleanup_files(c);
+}
+
+static void test_draw_status_command(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_current_command.chars, "cd /tmp", sizeof g_current_command.chars);
+  g_current_command.len = 7;
+  g_current_command.cursor = 7;
+  g_search_idx_before = -1;
+
+  draw_status_command();
+
+  assert_int(tb_fake_get_cell(0, 23).ch, ==, ':');
+  assert_int(tb_fake_get_cell(1, 23).ch, ==, 'c');
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_status_prompt(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  draw_status_prompt("rename: ", "myfile", 3);
+
+  assert_int(tb_fake_get_cell(0, 23).ch, ==, 'r');
+  assert_int(tb_fake_get_cell(6, 23).ch, ==, ':');
+  assert_int(tb_fake_get_cell(8, 23).ch, ==, 'm');
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_status_running_command(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  draw_status_running_command();
+
+  assert_int(tb_fake_get_cell(0, 23).ch, ==, '>');
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_status_confirmation(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  draw_status_confirmation("delete ", "test.txt");
+
+  assert_int(tb_fake_get_cell(0, 23).ch, ==, 'd');
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
 Test draw_tests[] = {
     {"/count_msg_lines", test_count_msg_lines},
     {"/ansi_find_seg_end", test_ansi_find_seg_end},
@@ -279,5 +451,16 @@ Test draw_tests[] = {
     {"/reload_dir_middle_empty", test_reload_dir_middle_empty},
     {"/cursor_snapshot_and_jump", test_cursor_snapshot_and_jump},
     {"/set_cursor_idx_to_name", test_set_cursor_idx_to_name},
+    {"/int_digits", test_int_digits},
+    {"/yank_bg", test_yank_bg},
+    {"/is_yanked_entry", test_is_yanked_entry},
+    {"/is_selected_in_dir", test_is_selected_in_dir},
+    {"/search_name_matches", test_search_name_matches},
+    {"/strcasestr_impl", test_strcasestr_impl},
+    {"/filter_dir", test_filter_dir},
+    {"/draw_status_command", test_draw_status_command},
+    {"/draw_status_prompt", test_draw_status_prompt},
+    {"/draw_status_running_command", test_draw_status_running_command},
+    {"/draw_status_confirmation", test_draw_status_confirmation},
     {NULL, NULL},
 };
