@@ -65,6 +65,10 @@ To show file previews, it calls a script named `scope` in your `$PATH`. The argu
 
 For opening files, it will call a script named `opener` in your `$PATH`. The argument is: `name of the current file`. If `opener` fails, it falls back to `vi`.
 
+## Image previews
+
+Optional sixel image previews can be enabled by setting `OPT_IMAGE_SIXEL` to `1` in [config.h](config.h). This requires a terminal with sixel support and a `scope` script that outputs sixel escape sequences for image files (e.g. using [chafa](https://github.com/hpjansson/chafa) or [img2sixel](https://github.com/saitoha/libsixel)).
+
 ## Shell integration
 
 Run shell commands with `:` and navigate command history with `Ctrl+P`/`Ctrl+N` or Up/Down. Clear the current command with `Ctrl+U`; use `Ctrl+A`/`Home` to go to the beginning of the line and `Ctrl+E`/`End` to go to the end. Return to normal mode with `ESC` and execute current command with `Enter`. The executed command will receive the currently selected file in the `$f` environment variable.

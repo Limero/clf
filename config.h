@@ -137,5 +137,4 @@ const unsigned int OPT_MOUSE = 0;
 
 // Enable sixel image previews
 // Leave disabled if you don't use image previews or your terminal doesn't support it
-// NOTE: This is an experimental feature and doesn't work properly yet
 const unsigned int OPT_IMAGE_SIXEL = 0;

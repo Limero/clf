@@ -544,7 +544,7 @@ static void draw_right_column(const int offset_x, const int width) {
 
   const int full_right_width = tb_width() - offset_x;
 
-  if (OPT_IMAGE_SIXEL)
+  if (OPT_IMAGE_SIXEL && g_update.dir_right)
     sixel_clear_active(offset_x);
 
   if (g_update.dir_right) {

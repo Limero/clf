@@ -2,8 +2,6 @@
 
 ## Bugs
 
-* Sixel image previews are unreliable
-
 ## Features
 
 * Smarter cursor position when toggling hidden files
