@@ -158,6 +158,10 @@ struct tb_event {
 };
 
 /* -- Internal state -- */
+static struct {
+  int ttyfd;
+  int wfd;
+} global = {-1, -1};
 static struct tb_cell *tb_fake_cells;
 static int tb_fake_w;
 static int tb_fake_h;

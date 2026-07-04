@@ -1,3 +1,4 @@
 clf
 test/clf-test
+test/coverage/
 *.dSYM/

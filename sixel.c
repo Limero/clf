@@ -1,6 +1,7 @@
 #pragma once
 
 #include "color.c"
+#include "global.h"
 #include <errno.h>
 #include <poll.h>
 #include <string.h>
