@@ -199,6 +199,76 @@ static void test_draw_cursor_poll_event(void) {
   tb_fake_reset();
 }
 
+static void test_reload_dir_middle_empty(void) {
+  const char *c = __func__;
+  char *dir = test_create_dir(c, "empty");
+
+  snprintf(g_cwd, sizeof g_cwd, "%s", dir);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  assert_int(g_items_in_middle_dir, ==, 0);
+  assert_int(g_cursor.name[0], ==, '\0');
+
+  g_update.dir_middle = true;
+  reload_dir_middle();
+  test_cleanup_files(c);
+}
+
+static void test_cursor_snapshot_and_jump(void) {
+  const char *c = __func__;
+  test_create_dir(c, "dir");
+  test_create_file(c, "dir/a");
+  test_create_file(c, "dir/b");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/dir", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  // snapshot current state
+  cursor_snapshot_dir();
+  assert_int(g_items_in_snapshot, >=, 2);
+
+  // add a new file that isn't in snapshot
+  test_create_file(c, "dir/newfile");
+
+  // jump_to_new should find newfile
+  g_update.dir_middle = true;
+  g_cursor.idx = 99;
+  cursor_jump_to_new();
+  assert_string_equal(g_namelist_middle[g_cursor.idx]->d_name, "newfile");
+
+  g_update.dir_middle = true;
+  reload_dir_middle();
+  test_cleanup_files(c);
+}
+
+static void test_set_cursor_idx_to_name(void) {
+  const char *c = __func__;
+  test_create_dir(c, "dir");
+  test_create_file(c, "dir/x");
+  test_create_file(c, "dir/y");
+  test_create_file(c, "dir/z");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/dir", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  set_cursor_idx_to_name("y");
+  assert_int(g_cursor.idx, ==, 1);
+
+  // not found: stays at last position
+  set_cursor_idx_to_name("w");
+  assert_int(g_cursor.idx, ==, 1);
+
+  g_update.dir_middle = true;
+  reload_dir_middle();
+  test_cleanup_files(c);
+}
+
 Test draw_tests[] = {
     {"/count_msg_lines", test_count_msg_lines},
     {"/ansi_find_seg_end", test_ansi_find_seg_end},
@@ -206,5 +276,8 @@ Test draw_tests[] = {
     {"/clear_range", test_clear_range},
     {"/draw_path_home", test_draw_path_home},
     {"/draw/cursor_poll_event", test_draw_cursor_poll_event},
+    {"/reload_dir_middle_empty", test_reload_dir_middle_empty},
+    {"/cursor_snapshot_and_jump", test_cursor_snapshot_and_jump},
+    {"/set_cursor_idx_to_name", test_set_cursor_idx_to_name},
     {NULL, NULL},
 };
