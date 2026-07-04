@@ -47,10 +47,56 @@ static void test_preview_is_current(void) {
     g_preview_current_mtime = 0;
     assert(!preview_is_current("deleted.txt"));
   }
+
+  // Path too long for snprintf
+  {
+    g_preview_current_path[0] = 'x';
+    char long_name[PATH_MAX + 10];
+    memset(long_name, 'a', sizeof long_name - 1);
+    long_name[sizeof long_name - 1] = '\0';
+    assert(!preview_is_current(long_name));
+  }
+}
+
+static void test_render_ansi_line(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  {
+    int y = 1;
+    int lsp = 0;
+    bool truncated = false;
+    ansi_state_t state;
+    ansi_state_reset(&state);
+
+    render_ansi_line(0, 80, 24, "hello world", 11, &y, &lsp, &truncated, &state);
+    assert_int(y, ==, 2);
+    assert_int(truncated, ==, false);
+    assert_int(tb_fake_get_cell(0, 1).ch, ==, 'h');
+    assert_int(tb_fake_get_cell(10, 1).ch, ==, 'd');
+  }
+
+  // truncated: y already at bottom
+  {
+    int y = 24;
+    int lsp = 0;
+    bool truncated = false;
+    ansi_state_t state;
+    ansi_state_reset(&state);
+
+    render_ansi_line(0, 80, 24, "test", 4, &y, &lsp, &truncated, &state);
+    assert_int(truncated, ==, true);
+    assert_int(y, ==, 24);
+  }
+
+  tb_shutdown();
+  tb_fake_reset();
 }
 
 Test preview_tests[] = {
     {"/preview_invalidate", test_preview_invalidate},
     {"/preview_is_current", test_preview_is_current},
+    {"/render_ansi_line", test_render_ansi_line},
     {NULL, NULL},
 };
