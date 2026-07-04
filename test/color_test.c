@@ -1,5 +1,6 @@
-#include "../color.c"
 #include "test.c"
+
+#include "../color.c"
 
 static void test_ansi_basic_fg(void) {
   ansi_state_t s;

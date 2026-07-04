@@ -1,5 +1,6 @@
-#include "../sixel.c"
 #include "test.c"
+
+#include "../sixel.c"
 
 static void test_sixel_try_parse_char(void) {
   // Regular character, no ESC waiting

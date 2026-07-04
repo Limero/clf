@@ -1,5 +1,6 @@
-#include "../draw.c"
 #include "test.c"
+
+#include "../draw.c"
 
 static void test_count_msg_lines(void) {
   // Empty string

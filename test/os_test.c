@@ -1,5 +1,6 @@
-#include "../os.c"
 #include "test.c"
+
+#include "../os.c"
 
 static void test_os_exec_output(void) {
   // Info message from stdout

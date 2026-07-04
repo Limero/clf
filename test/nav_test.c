@@ -1,5 +1,6 @@
-#include "../nav.c"
 #include "test.c"
+
+#include "../nav.c"
 
 static void test_locate_forward(void) {
   const char *c = __func__;

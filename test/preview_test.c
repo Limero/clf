@@ -1,5 +1,6 @@
-#include "../preview.c"
 #include "test.c"
+
+#include "../preview.c"
 
 static void test_preview_invalidate(void) {
   snprintf(g_preview_current_path, sizeof g_preview_current_path, "%s", "/some/path");

@@ -1,5 +1,6 @@
-#include "../status.c"
 #include "test.c"
+
+#include "../status.c"
 
 static void test_status_permstring(void) {
   char out[11];

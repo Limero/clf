@@ -1,5 +1,6 @@
-#include "../complete.c"
 #include "test.c"
+
+#include "../complete.c"
 
 static void test_word_extraction(void) {
   char word[256];

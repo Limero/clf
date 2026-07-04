@@ -1,8 +1,3 @@
-#include <dirent.h>
-
-#define TB_FAKE
-#include "termbox2_fake.h"
-
 #include "color_test.c"
 #include "complete_test.c"
 #include "copy_test.c"
@@ -12,6 +7,7 @@
 #include "preview_test.c"
 #include "sixel_test.c"
 #include "status_test.c"
+#include <dirent.h>
 
 static int count_test_files(const char *base_path) {
   int count = 0;
