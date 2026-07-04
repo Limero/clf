@@ -2,6 +2,7 @@
 
 #include "color.c"
 #include "global.h"
+#include "sixel.c"
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -12,10 +13,8 @@
 
 static pthread_t g_preview_thread;
 static bool g_preview_thread_started = false;
-static pthread_mutex_t g_preview_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_preview_cond = PTHREAD_COND_INITIALIZER;
 static pid_t g_preview_child_pid = -1;
-static unsigned int g_preview_generation = 0;
 static bool g_preview_has_request = false;
 static int g_preview_req_offset_x = 0;
 static char g_preview_req_file_name[PATH_MAX];
@@ -179,6 +178,9 @@ static void *preview_worker(void *arg) {
     ansi_state_t ansi_state;
     ansi_state_reset(&ansi_state);
 
+    char *sixel_data = NULL;
+    bool sixel_esc_waiting = false;
+
     int preview_bottom = tb_height() - (g_msg_line_count ? g_msg_line_count : 1);
 
     for (;;) {
@@ -201,7 +203,31 @@ static void *preview_worker(void *arg) {
           ssize_t n = read(pipefd[0], read_buf, read_cap);
           if (n > 0) {
             for (ssize_t i = 0; i < n; i++) {
-              unsigned char ch = (unsigned char)read_buf[i];
+              const unsigned char ch = (unsigned char)read_buf[i];
+
+              if (OPT_IMAGE_SIXEL) {
+                size_t sixel_data_len = 0;
+                const int parse_result =
+                    sixel_try_parse_char(&sixel_esc_waiting, ch, (const unsigned char *)read_buf + i + 1,
+                                         (size_t)n - (size_t)i - 1, line_buf, &line_len, &sixel_data, &sixel_data_len);
+                if (parse_result == 1)
+                  continue;
+                if (parse_result == 2) {
+                  if (line_len > 0) {
+                    line_buf[line_len] = '\0';
+                    pthread_mutex_lock(&g_tb_mutex);
+                    render_ansi_line(preview_x, preview_width, preview_bottom, line_buf, line_len, &y, &lsp, &truncated,
+                                     &ansi_state);
+                    line_len = 0;
+                    pthread_mutex_unlock(&g_tb_mutex);
+                    if (truncated)
+                      goto cleanup;
+                  }
+                  stale = sixel_display(pipefd[0], &sixel_data, sixel_data_len, read_buf, read_cap, my_generation,
+                                        preview_x, preview_width);
+                  goto cleanup;
+                }
+              }
 
               if (ch == '\0') {
                 preview_stop_previous();
@@ -276,6 +302,7 @@ static void *preview_worker(void *arg) {
       g_preview_child_pid = -1;
     }
     close(pipefd[0]);
+    free(sixel_data);
     free(read_buf);
     free(line_buf);
   }

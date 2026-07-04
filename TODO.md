@@ -2,7 +2,7 @@
 
 ## Bugs
 
-
+* Sixel image previews are unreliable
 
 ## Features
 
@@ -14,7 +14,6 @@
 * 'timefmt' config option to change status bar date/time format
 * 'dupfilefmt' config option to change the format of file/folder paste collisions
 * Consider implementing scrollable pager for long command output instead of capping it
-* Investigate supporting image previews
 * Support truecolor in preview and command output for programs like `bat` (set TB_OPT_ATTR_W)
 * Show error messages over multiple lines
 

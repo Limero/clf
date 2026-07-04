@@ -44,6 +44,9 @@ static bool g_show_hidden = false;
 
 static bool g_preview_needs_redraw = false;
 
+static pthread_mutex_t g_preview_mutex = PTHREAD_MUTEX_INITIALIZER;
+static unsigned int g_preview_generation = 0;
+
 static struct {
   char name[256];
   int idx;
