@@ -35,8 +35,6 @@ static void test_preview_is_current(void) {
     char *full_path2 = test_create_file("preview", "file2.txt");
     assert(!preview_is_current("file2.txt"));
 
-    free(full_path);
-    free(full_path2);
     test_cleanup_files("preview");
   }
 

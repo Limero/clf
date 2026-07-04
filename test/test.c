@@ -74,15 +74,17 @@ static int _test_jmp_buf_valid;
   } while (0)
 
 char *test_create_dir(const char *caller, const char *path) {
+  static char buf[4][500];
+  static int idx;
   struct stat st = {0};
-  char *full_path = calloc(500, 1);
+  char *full_path = buf[(idx++) % 4];
 
-  sprintf(full_path, "%s/%s", "/tmp", caller);
+  snprintf(full_path, 500, "%s/%s", "/tmp", caller);
   if (stat(full_path, &st) == -1) {
     assert_int(mkdir(full_path, 0700), ==, 0);
   }
 
-  sprintf(full_path, "%s/%s/%s", "/tmp", caller, path);
+  snprintf(full_path, 500, "%s/%s/%s", "/tmp", caller, path);
   if (stat(full_path, &st) == -1) {
     assert_int(mkdir(full_path, 0700), ==, 0);
   }
@@ -92,15 +94,17 @@ char *test_create_dir(const char *caller, const char *path) {
 }
 
 char *test_create_file(const char *caller, const char *path) {
+  static char buf[4][500];
+  static int idx;
   struct stat st = {0};
-  char *full_path = calloc(500, 1);
+  char *full_path = buf[(idx++) % 4];
 
-  sprintf(full_path, "%s/%s", "/tmp", caller);
+  snprintf(full_path, 500, "%s/%s", "/tmp", caller);
   if (stat(full_path, &st) == -1) {
     assert_int(mkdir(full_path, 0700), ==, 0);
   }
 
-  sprintf(full_path, "%s/%s/%s", "/tmp", caller, path);
+  snprintf(full_path, 500, "%s/%s/%s", "/tmp", caller, path);
   FILE *fptr;
   fptr = fopen(full_path, "w");
   assert(fptr != NULL);

@@ -211,8 +211,10 @@ static void test_reload_dir_middle_empty(void) {
   assert_int(g_items_in_middle_dir, ==, 0);
   assert_int(g_cursor.name[0], ==, '\0');
 
-  g_update.dir_middle = true;
-  reload_dir_middle();
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
   test_cleanup_files(c);
 }
 
@@ -240,8 +242,10 @@ static void test_cursor_snapshot_and_jump(void) {
   cursor_jump_to_new();
   assert_string_equal(g_namelist_middle[g_cursor.idx]->d_name, "newfile");
 
-  g_update.dir_middle = true;
-  reload_dir_middle();
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
   test_cleanup_files(c);
 }
 
@@ -264,8 +268,10 @@ static void test_set_cursor_idx_to_name(void) {
   set_cursor_idx_to_name("w");
   assert_int(g_cursor.idx, ==, 1);
 
-  g_update.dir_middle = true;
-  reload_dir_middle();
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
   test_cleanup_files(c);
 }
 

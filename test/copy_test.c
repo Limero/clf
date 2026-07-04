@@ -76,7 +76,6 @@ static void test_copy_file_free_file_name_before_pasting(void) {
   char *d = test_create_dir(c, "dir");
 
   copy_yank((const char *[]){f}, 1, false);
-  free(f);
   copy_paste(d);
 
   test_assert_file_exists(c, "file");

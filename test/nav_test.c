@@ -36,8 +36,10 @@ static void test_locate_forward(void) {
   // No match returns false
   assert(!set_cursor_idx_to_locate(true, 0, 'z'));
 
-  g_update.dir_middle = true;
-  reload_dir_middle();
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
   test_cleanup_files(c);
 }
 
@@ -75,8 +77,10 @@ static void test_locate_backward(void) {
   // No match returns false
   assert(!set_cursor_idx_to_locate(false, last, 'z'));
 
-  g_update.dir_middle = true;
-  reload_dir_middle();
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
   test_cleanup_files(c);
 }
 
@@ -863,8 +867,10 @@ static void test_nav_multi_select(void) {
     g_selected_count = 0;
   }
 
-  g_update.dir_middle = true;
-  reload_dir_middle();
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
   test_cleanup_files(c);
 }
 
@@ -979,8 +985,11 @@ static void test_nav_find(void) {
     assert_int(nav_find_forward(0), ==, 0);
   }
 
-  g_update.dir_middle = true;
-  reload_dir_middle();
+  g_items_in_middle_dir = 2;
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
   test_cleanup_files(c);
 }
 

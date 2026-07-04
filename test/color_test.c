@@ -275,7 +275,6 @@ static void test_color_file(void) {
   assert_int(color_file(DT_UNKNOWN, path), ==, COLOR_FILE_EXEC);
 
   test_cleanup_files("color");
-  free(path);
 }
 
 static void test_utf8_cell_count(void) {
