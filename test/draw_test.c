@@ -447,6 +447,371 @@ static void test_draw_status_confirmation(void) {
   tb_fake_reset();
 }
 
+static void test_compare_dirs_first(void) {
+  // Create simple mock dirent entries: only d_type and d_name matter
+  struct dirent *a = calloc(1, sizeof(struct dirent));
+  struct dirent *b = calloc(1, sizeof(struct dirent));
+
+  // dir before file
+  a->d_type = DT_DIR;
+  strcpy(a->d_name, "alpha");
+  b->d_type = DT_REG;
+  strcpy(b->d_name, "beta");
+  assert_int(compare_dirs_first((const struct dirent **)&a, (const struct dirent **)&b), ==, -1);
+
+  // file after dir
+  a->d_type = DT_REG;
+  b->d_type = DT_DIR;
+  assert_int(compare_dirs_first((const struct dirent **)&a, (const struct dirent **)&b), ==, 1);
+
+  // both dirs: alphabetical
+  a->d_type = DT_DIR;
+  b->d_type = DT_DIR;
+  strcpy(a->d_name, "apple");
+  strcpy(b->d_name, "banana");
+  assert_int(compare_dirs_first((const struct dirent **)&a, (const struct dirent **)&b), <, 0);
+
+  // both files: alphabetical
+  a->d_type = DT_REG;
+  b->d_type = DT_REG;
+  strcpy(a->d_name, "apple");
+  strcpy(b->d_name, "banana");
+  assert_int(compare_dirs_first((const struct dirent **)&a, (const struct dirent **)&b), <, 0);
+
+  free(a);
+  free(b);
+}
+
+static void test_selected_index(void) {
+  g_selected_count = 0;
+  assert_int(selected_index("/tmp/file"), ==, -1);
+
+  g_selected_count = 3;
+  strlcpy(g_selected_paths[0], "/tmp/foo", sizeof g_selected_paths[0]);
+  strlcpy(g_selected_paths[1], "/tmp/bar", sizeof g_selected_paths[0]);
+  strlcpy(g_selected_paths[2], "/tmp/baz", sizeof g_selected_paths[0]);
+
+  assert_int(selected_index("/tmp/foo"), ==, 0);
+  assert_int(selected_index("/tmp/bar"), ==, 1);
+  assert_int(selected_index("/tmp/baz"), ==, 2);
+  assert_int(selected_index("/tmp/nope"), ==, -1);
+}
+
+static void test_exec_check_path(void) {
+  char buf[PATH_MAX];
+
+  // returns ptr to buf on success
+  const char *r = exec_check_path(buf, sizeof buf, "/tmp", "file");
+  assert(r != NULL);
+  assert(r == buf);
+  assert_string_equal(buf, "/tmp/file");
+
+  // buf too small: returns NULL
+  r = exec_check_path(buf, 5, "/tmp", "file");
+  assert(r == NULL);
+}
+
+static void test_mouse_left_column_idx(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  g_items_in_left_dir = 10;
+  g_left_column_idx = 5;
+
+  // y out of range
+  assert_int(mouse_left_column_idx(0), ==, -1);
+  assert_int(mouse_left_column_idx(23), ==, -1);
+
+  // valid y: start_idx = 0 (g_left_column_idx < tb_height - 2)
+  assert_int(mouse_left_column_idx(1), ==, 0);
+  assert_int(mouse_left_column_idx(5), ==, 4);
+
+  // scroll offset: g_left_column_idx >= tb_height - 2
+  g_left_column_idx = 30;
+  assert_int(mouse_left_column_idx(1), ==, 9); // 30-(24-3) + 0 = 9
+
+  // beyond range
+  assert_int(mouse_left_column_idx(22), ==, -1);
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_mouse_middle_column_idx(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  g_items_in_middle_dir = 15;
+
+  // y out of range
+  assert_int(mouse_middle_column_idx(0), ==, -1);
+  assert_int(mouse_middle_column_idx(23), ==, -1);
+
+  // valid y, default g_middle_start_idx = 0
+  assert_int(mouse_middle_column_idx(1), ==, 0);
+  assert_int(mouse_middle_column_idx(5), ==, 4);
+
+  // beyond file count
+  assert_int(mouse_middle_column_idx(20), ==, -1);
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_mouse_right_column_idx(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  g_items_in_right_dir = 10;
+  g_right_column_idx = 5;
+
+  // y out of range
+  assert_int(mouse_right_column_idx(0), ==, -1);
+  assert_int(mouse_right_column_idx(23), ==, -1);
+
+  // valid y
+  assert_int(mouse_right_column_idx(1), ==, 0);
+
+  // scroll offset
+  g_right_column_idx = 30;
+  assert_int(mouse_right_column_idx(1), ==, 9);
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_render_multiline_msg(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  // single line
+  {
+    strcpy(g_msg, "hello world");
+    g_msg_type = MSG_TYPE_INFO;
+    int r = render_multiline_msg(tb_height() - 1, 1);
+    assert_int(r, ==, 1);
+    assert_int(tb_fake_get_cell(0, 23).ch, ==, 'h');
+  }
+
+  // multiple lines
+  {
+    strcpy(g_msg, "line1\nline2");
+    g_msg_type = MSG_TYPE_INFO;
+    int r = render_multiline_msg(tb_height() - 1, 2);
+    assert_int(r, ==, 2);
+  }
+
+  // empty message
+  {
+    g_msg[0] = '\0';
+    assert_int(render_multiline_msg(tb_height() - 1, 0), ==, 0);
+  }
+
+  // display_lines limited by bottom_y
+  {
+    strcpy(g_msg, "a\nb\nc");
+    g_msg_type = MSG_TYPE_INFO;
+    int r = render_multiline_msg(2, 3);
+    assert_int(r, ==, 2); // only lines 0,1 displayed since bottom_y=2
+  }
+
+  // success message type
+  {
+    strcpy(g_msg, "ok");
+    g_msg_type = MSG_TYPE_SUCCESS;
+    render_multiline_msg(tb_height() - 1, 1);
+    assert_int(tb_fake_get_cell(0, 23).ch, ==, 'o');
+  }
+
+  // error message type
+  {
+    strcpy(g_msg, "something went wrong");
+    g_msg_type = MSG_TYPE_ERROR;
+    render_multiline_msg(tb_height() - 1, 1);
+    assert_int(tb_fake_get_cell(0, 23).ch, ==, 'E');
+  }
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_message(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strcpy(g_msg, "test message");
+  g_msg_type = MSG_TYPE_INFO;
+  draw_message();
+  assert_int(g_msg_clear_top, ==, tb_height() - 1);
+
+  // msg cleared after
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_streaming_msg(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  // basic message
+  {
+    strcpy(g_msg, "streaming output");
+    g_msg_type = MSG_TYPE_INFO;
+    bool truncated = draw_streaming_msg();
+    assert(!truncated); // fits in one line
+  }
+
+  // with CWD_MARKER
+  {
+    strcpy(g_msg, "output--CWD_MARKER--/some/path");
+    g_msg_type = MSG_TYPE_INFO;
+    bool truncated = draw_streaming_msg();
+    assert(!truncated);
+  }
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_status_normal(void) {
+  // empty directory: returns early without drawing
+  {
+    tb_fake_set_size(80, 24);
+    tb_fake_reset();
+    tb_init();
+
+    g_items_in_middle_dir = 0;
+    draw_status_normal(0);
+    assert_int(tb_fake_get_cell(0, 23).ch, ==, ' ');
+
+    tb_shutdown();
+    tb_fake_reset();
+  }
+
+  // basic status line with repeat
+  {
+    const char *c = __func__;
+    test_create_dir(c, "sdir");
+    test_create_file(c, "sdir/myfile");
+
+    tb_fake_set_size(80, 24);
+    tb_fake_reset();
+    tb_init();
+
+    snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/sdir", c);
+    strlcpy(g_cursor.name, "myfile", sizeof g_cursor.name);
+    g_items_in_middle_dir = 5;
+    g_cursor.idx = 2;
+
+    draw_status_normal(42);
+
+    assert_int(tb_fake_get_cell(0, 23).ch, !=, ' ');
+
+    tb_shutdown();
+    tb_fake_reset();
+    test_cleanup_files(c);
+  }
+}
+
+static void test_set_cursor_idx_to_search(void) {
+  // forward: match charlie via "ch" substring
+  {
+    const char *c = __func__;
+    test_create_dir(c, "srchf");
+    test_create_file(c, "srchf/alpha");
+    test_create_file(c, "srchf/bravo");
+    test_create_file(c, "srchf/charlie");
+    test_create_file(c, "srchf/delta");
+
+    snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/srchf", c);
+    g_cursor.name[0] = '\0';
+    g_update.dir_middle = true;
+    reload_dir_middle();
+
+    strlcpy(g_current_command.chars, "ch", sizeof g_current_command.chars);
+    g_cursor.idx = 99;
+    set_cursor_idx_to_search(true, 0);
+    assert_string_equal(g_namelist_middle[g_cursor.idx]->d_name, "charlie");
+
+    // no match: cursor stays
+    int saved = g_cursor.idx;
+    strlcpy(g_current_command.chars, "xyz", sizeof g_current_command.chars);
+    set_cursor_idx_to_search(true, 0);
+    assert_int(g_cursor.idx, ==, saved);
+
+    for (int i = 0; i < g_items_in_middle_dir; i++)
+      free(g_namelist_middle[i]);
+    free(g_namelist_middle);
+    g_namelist_middle = NULL;
+    test_cleanup_files(c);
+  }
+
+  // backward: match charlie via "ch" from end
+  {
+    const char *c = __func__;
+    test_create_dir(c, "srchb2");
+    test_create_file(c, "srchb2/alpha");
+    test_create_file(c, "srchb2/bravo");
+    test_create_file(c, "srchb2/charlie");
+    test_create_file(c, "srchb2/delta");
+
+    snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/srchb2", c);
+    g_cursor.name[0] = '\0';
+    g_update.dir_middle = true;
+    reload_dir_middle();
+
+    strlcpy(g_current_command.chars, "ha", sizeof g_current_command.chars);
+    const int last = g_items_in_middle_dir - 1;
+    set_cursor_idx_to_search(false, last);
+    // "ha" matches "alpha" (a-l-p-h-a) and "charlie" (c-h-a-r-l-i-e)
+    // backward from end would find charlie first at idx 2
+    assert_string_equal(g_namelist_middle[g_cursor.idx]->d_name, "charlie");
+
+    for (int i = 0; i < g_items_in_middle_dir; i++)
+      free(g_namelist_middle[i]);
+    free(g_namelist_middle);
+    g_namelist_middle = NULL;
+    test_cleanup_files(c);
+  }
+
+  // wrap: forward from idx 2 searches for "bbb", wraps to idx 1
+  {
+    const char *c = __func__;
+    test_create_dir(c, "srchw2");
+    test_create_file(c, "srchw2/aaa");
+    test_create_file(c, "srchw2/bbb");
+    test_create_file(c, "srchw2/ccc");
+    test_create_file(c, "srchw2/z01");
+
+    snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/srchw2", c);
+    g_cursor.name[0] = '\0';
+    g_update.dir_middle = true;
+    reload_dir_middle();
+
+    // forward wrap: "bbb" from idx 2 -> checks ccc(no), z01(no), wraps: aaa(no), bbb(YES)
+    strlcpy(g_current_command.chars, "bbb", sizeof g_current_command.chars);
+    set_cursor_idx_to_search(true, 2);
+    assert_string_equal(g_namelist_middle[g_cursor.idx]->d_name, "bbb");
+
+    // backward wrap: "ccc" from idx 1 -> checks bbb(no), aaa(no), wraps: z01(no), ccc(YES)
+    strlcpy(g_current_command.chars, "ccc", sizeof g_current_command.chars);
+    set_cursor_idx_to_search(false, 1);
+    assert_string_equal(g_namelist_middle[g_cursor.idx]->d_name, "ccc");
+
+    for (int i = 0; i < g_items_in_middle_dir; i++)
+      free(g_namelist_middle[i]);
+    free(g_namelist_middle);
+    g_namelist_middle = NULL;
+    test_cleanup_files(c);
+  }
+}
+
 Test draw_tests[] = {
     {"/count_msg_lines", test_count_msg_lines},
     {"/ansi_find_seg_end", test_ansi_find_seg_end},
@@ -468,5 +833,16 @@ Test draw_tests[] = {
     {"/draw_status_prompt", test_draw_status_prompt},
     {"/draw_status_running_command", test_draw_status_running_command},
     {"/draw_status_confirmation", test_draw_status_confirmation},
+    {"/compare_dirs_first", test_compare_dirs_first},
+    {"/selected_index", test_selected_index},
+    {"/exec_check_path", test_exec_check_path},
+    {"/mouse_left_column_idx", test_mouse_left_column_idx},
+    {"/mouse_middle_column_idx", test_mouse_middle_column_idx},
+    {"/mouse_right_column_idx", test_mouse_right_column_idx},
+    {"/render_multiline_msg", test_render_multiline_msg},
+    {"/draw_message", test_draw_message},
+    {"/draw_streaming_msg", test_draw_streaming_msg},
+    {"/draw_status_normal", test_draw_status_normal},
+    {"/set_cursor_idx_to_search", test_set_cursor_idx_to_search},
     {NULL, NULL},
 };

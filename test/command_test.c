@@ -44,6 +44,40 @@ static void test_command_history_add(void) {
   }
 }
 
+static void test_string_insert_at(void) {
+  char buf[32] = "abc";
+  // insert in middle
+  string_insert_at(buf, 1, 'X');
+  assert_string_equal(buf, "aXbc");
+  // insert at beginning
+  string_insert_at(buf, 0, 'Y');
+  assert_string_equal(buf, "YaXbc");
+  // insert at end
+  string_insert_at(buf, 5, 'Z');
+  assert_string_equal(buf, "YaXbcZ");
+}
+
+static void test_string_remove_at(void) {
+  // remove from middle
+  {
+    char buf[32] = "abcde";
+    string_remove_at(buf, 2);
+    assert_string_equal(buf, "abde");
+  }
+  // remove from beginning
+  {
+    char buf2[32] = "abc";
+    string_remove_at(buf2, 0);
+    assert_string_equal(buf2, "bc");
+  }
+  // remove from end
+  {
+    char buf3[32] = "abc";
+    string_remove_at(buf3, 2);
+    assert_string_equal(buf3, "ab");
+  }
+}
+
 static void test_command_history_prev(void) {
   // no commands in history
   {
@@ -163,5 +197,7 @@ Test command_tests[] = {
     {"/history_add", test_command_history_add},
     {"/history_prev", test_command_history_prev},
     {"/history_next", test_command_history_next},
+    {"/string_insert_at", test_string_insert_at},
+    {"/string_remove_at", test_string_remove_at},
     {NULL, NULL},
 };

@@ -550,6 +550,14 @@ static void test_complete_generate_paths_dot_dir(void) {
   test_cleanup_files(c);
 }
 
+static void test_complete_cache_basic(void) {
+  g_cache_ready = false;
+  complete_cache();
+
+  assert(g_cache_ready);
+  assert_int(g_cache_cmd_count, >, 0);
+}
+
 Test complete_tests[] = {
     {"/word_extraction", test_word_extraction},
     {"/command_matching", test_command_matching},
@@ -570,5 +578,6 @@ Test complete_tests[] = {
     {"/handle_tab_too_long", test_complete_handle_tab_too_long},
     {"/shift_tab", test_complete_shift_tab},
     {"/generate_paths_dot_dir", test_complete_generate_paths_dot_dir},
+    {"/complete_cache", test_complete_cache_basic},
     {NULL, NULL},
 };

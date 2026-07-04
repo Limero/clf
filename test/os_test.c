@@ -167,6 +167,16 @@ static void test_os_exec_output_error(void) {
   assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
 }
 
+static void test_is_tui_output(void) {
+  assert(is_tui_output("\033[?1049h") == true);
+  assert(is_tui_output("\033[?1047h") == true);
+  assert(is_tui_output("\033[?47h") == true);
+  assert(is_tui_output("\033[6n") == true);
+  assert(is_tui_output("\033[c") == true);
+  assert(is_tui_output("plain text") == false);
+  assert(is_tui_output("\033[31mred\033[0m") == false);
+}
+
 Test os_tests[] = {
     {"/exec_output", test_os_exec_output},
     {"/shell_quote", test_shell_quote},
@@ -178,5 +188,6 @@ Test os_tests[] = {
     {"/exec_output_spaces", test_os_exec_output_spaces},
     {"/build_cmd_too_long", test_build_cmd_too_long},
     {"/exec_output_error", test_os_exec_output_error},
+    {"/is_tui_output", test_is_tui_output},
     {NULL, NULL},
 };

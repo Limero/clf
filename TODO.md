@@ -16,7 +16,6 @@
 * Show error messages over multiple lines
 
 ## General improvements
-* Add tests for more core functionality
 * When multi-selection is disabled, program still creates memory for the full clipboard
 * Performance config flags might have to converted to `#define` to actually be useful
 * `-r` is appended to `CMD_COPY`, which might be a problem if it's changed to something different
