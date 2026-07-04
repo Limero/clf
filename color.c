@@ -3,6 +3,7 @@
 #include "global.h"
 #include <assert.h>
 #include <dirent.h>
+#include <unistd.h>
 #ifndef TB_FAKE
 #define TB_IMPL
 #include "include/termbox2.h"
@@ -26,15 +27,16 @@ color_t COLOR_STATUS_PERM = TB_CYAN;
 color_t COLOR_FILE_DIR = TB_BLUE | TB_BOLD;
 color_t COLOR_FILE_LINK = TB_CYAN;
 color_t COLOR_FILE_NORMAL = TB_WHITE;
+color_t COLOR_FILE_EXEC = TB_GREEN | TB_BOLD;
 
-uint16_t color_file(const unsigned char d_type) {
+uint16_t color_file(const unsigned char d_type, const char *path) {
   switch (d_type) {
   case DT_DIR:
     return COLOR_FILE_DIR;
   case DT_LNK:
     return COLOR_FILE_LINK;
   default:
-    return COLOR_FILE_NORMAL;
+    return (OPT_COLOR_EXEC && path != NULL && access(path, X_OK) == 0) ? COLOR_FILE_EXEC : COLOR_FILE_NORMAL;
   }
 }
 

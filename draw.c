@@ -294,6 +294,15 @@ static bool is_selected_in_dir(const char *dir, const char *name) {
   return needed >= 0 && needed < (int)sizeof path && selected_index(path) >= 0;
 }
 
+static const char *exec_check_path(char *buf, const size_t bufsz, const char *dir, const char *name) {
+  if (!OPT_COLOR_EXEC)
+    return NULL;
+  const int n = snprintf(buf, bufsz, "%s/%s", dir, name);
+  if (n < 0 || n >= (int)bufsz)
+    return NULL;
+  return buf;
+}
+
 static void draw_left_column(const int offset_x, const int width) {
   if (strcmp(g_cwd, "/") == 0) {
     clear_range(offset_x, width + 1, 1, tb_height() - 2);
@@ -363,7 +372,9 @@ static void draw_left_column(const int offset_x, const int width) {
 
   int y = 1;
   for (int i = start_idx; i < stop_idx; i++) {
-    const uintattr_t fg = color_file(g_namelist_left[i]->d_type);
+    char lpath[PATH_MAX];
+    const char *lpath_ptr = exec_check_path(lpath, sizeof lpath, "..", g_namelist_left[i]->d_name);
+    const uintattr_t fg = color_file(g_namelist_left[i]->d_type, lpath_ptr);
     uintattr_t bg = (i == g_left_column_idx) ? COLOR_REVERSE : COLOR_DEFAULT;
 
     const bool selected = is_selected_in_dir(left_parent, g_namelist_left[i]->d_name);
@@ -447,7 +458,9 @@ static void draw_middle_column(const int offset_x, const int width) {
       tb_printf(offset_x, y, COLOR_LINENUMBER, COLOR_DEFAULT, fmt, number_width, num);
     }
 
-    const uintattr_t fg = color_file(g_namelist_middle[i]->d_type);
+    char mpath[PATH_MAX];
+    const char *mpath_ptr = exec_check_path(mpath, sizeof mpath, g_cwd, g_namelist_middle[i]->d_name);
+    const uintattr_t fg = color_file(g_namelist_middle[i]->d_type, mpath_ptr);
     uintattr_t bg = (i == g_cursor.idx) ? COLOR_REVERSE : COLOR_DEFAULT;
 
     const bool selected = is_selected_in_dir(g_cwd, g_namelist_middle[i]->d_name);
@@ -585,7 +598,9 @@ static void draw_right_column(const int offset_x, const int width) {
   const bool has_yanked = g_yanked_count > 0 && needed >= 0 && needed < (int)sizeof right_base;
 
   for (int i = start_idx; i < stop_idx; i++) {
-    const uintattr_t fg = color_file(g_namelist_right[i]->d_type);
+    char rpath[PATH_MAX];
+    const char *rpath_ptr = exec_check_path(rpath, sizeof rpath, right_base, g_namelist_right[i]->d_name);
+    const uintattr_t fg = color_file(g_namelist_right[i]->d_type, rpath_ptr);
     uintattr_t sel_fg = fg;
     if (i == g_right_column_idx) {
       sel_fg |= COLOR_UNDERLINE;

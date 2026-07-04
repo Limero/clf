@@ -128,5 +128,9 @@ const unsigned int OPT_POLL_DIR_CHANGES = 1;
 // Pasting from another instance works regardless; this only updates the visual indicator
 const unsigned int OPT_POLL_CLIPBOARD = 1;
 
+// Color executable files green (uses access() to check +x permission)
+// Has a slight performance impact since access() is called for every displayed file
+const unsigned int OPT_COLOR_EXEC = 1;
+
 // Enable mouse support: click to select files, scroll wheel to navigate, right-click to go back
 const unsigned int OPT_MOUSE = 0;

@@ -6,7 +6,6 @@
 
 ## Features
 
-* Different colors for executable files (use `access()` and string concat for ../ to work in left col)
 * Smarter cursor position when toggling hidden files
 * Remember cursor position in right column for all directories (it's currently reset when moving up/down)
 * Show progress for copy/move
