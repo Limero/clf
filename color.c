@@ -3,8 +3,10 @@
 #include "global.h"
 #include <assert.h>
 #include <dirent.h>
+#ifndef TB_FAKE
 #define TB_IMPL
 #include "include/termbox2.h"
+#endif
 
 typedef const uint16_t color_t;
 

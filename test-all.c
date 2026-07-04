@@ -1,5 +1,8 @@
 #include <dirent.h>
 
+#define TB_FAKE
+#include "termbox2_fake.h"
+
 #include "color_test.c"
 #include "complete_test.c"
 #include "copy_test.c"
