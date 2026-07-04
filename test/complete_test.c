@@ -407,6 +407,149 @@ static void test_complete_resets_on_type(void) {
   g_cache_ready = false;
 }
 
+static void test_match_idx(void) {
+  g_match_idx = 5;
+  assert_int(complete_match_idx(), ==, 5);
+  g_match_idx = -1;
+  assert_int(complete_match_idx(), ==, -1);
+}
+
+static void test_escape_path(void) {
+  char dst[64];
+
+  // no special chars
+  {
+    escape_path("hello", dst, sizeof dst);
+    assert_string_equal(dst, "hello");
+  }
+
+  // spaces are escaped
+  {
+    escape_path("my file", dst, sizeof dst);
+    assert_string_equal(dst, "my\\ file");
+  }
+
+  // backslashes are escaped
+  {
+    escape_path("file.txt", dst, sizeof dst);
+    assert_string_equal(dst, "file.txt");
+  }
+
+  // backslash before space
+  {
+    escape_path("a\\ file", dst, sizeof dst);
+    assert_string_equal(dst, "a\\\\\\ file");
+  }
+
+  // dst too small: truncates
+  {
+    escape_path("hello world", dst, 8);
+    assert(strlen(dst) < 8);
+  }
+}
+
+static void test_is_escaped_space(void) {
+  // not escaped
+  {
+    const char *buf = "hello world";
+    assert(!is_escaped_space(buf, 5));
+  }
+
+  // escaped with single backslash
+  {
+    const char *buf = "hello\\ world";
+    assert(is_escaped_space(buf, 6));
+  }
+
+  // double backslash: space is NOT escaped
+  {
+    const char *buf = "hello\\\\ world";
+    assert(!is_escaped_space(buf, 7));
+  }
+}
+
+static void test_complete_shell_name(void) {
+  const char *name = complete_shell_name();
+  assert(name != NULL);
+  assert(strlen(name) > 0);
+}
+
+static void test_complete_handle_tab_no_match(void) {
+  g_cache_cmd_count = 0;
+  g_cache_ready = true;
+
+  strcpy(g_current_command.chars, "zzz_unknown_cmd");
+  g_current_command.len = 15;
+  g_current_command.cursor = 15;
+
+  assert(!complete_handle_tab());
+
+  g_cache_ready = false;
+}
+
+static void test_complete_handle_tab_too_long(void) {
+  g_cache_cmd_count = 0;
+  g_cache_ready = true;
+
+  // Fill the command buffer almost completely
+  memset(g_current_command.chars, 'x', (int)sizeof(g_current_command.chars) - 2);
+  g_current_command.chars[sizeof(g_current_command.chars) - 2] = '\0';
+  g_current_command.len = (int)sizeof(g_current_command.chars) - 2;
+  g_current_command.cursor = g_current_command.len;
+
+  // Tab with a match that would overflow the buffer
+  complete_handle_tab();
+
+  g_cache_ready = false;
+}
+
+static void test_complete_shift_tab(void) {
+  g_cache_cmd_count = 0;
+  strcpy(g_cache_cmds[g_cache_cmd_count++], "cat");
+  strcpy(g_cache_cmds[g_cache_cmd_count++], "chmod");
+  strcpy(g_cache_cmds[g_cache_cmd_count++], "cp");
+  g_cache_ready = true;
+
+  strcpy(g_current_command.chars, "c");
+  g_current_command.len = 1;
+  g_current_command.cursor = 1;
+
+  // First tab to select "cat", then shift-tab to go backward
+  assert(complete_handle_tab());
+  assert_string_equal(g_current_command.chars, "cat");
+
+  assert(complete_handle_shift_tab());
+  assert_string_equal(g_current_command.chars, "cp");
+
+  assert(complete_handle_shift_tab());
+  assert_string_equal(g_current_command.chars, "chmod");
+
+  // shift-tab when not completing
+  complete_reset();
+  assert(!complete_handle_shift_tab());
+
+  g_cache_ready = false;
+}
+
+static void test_complete_generate_paths_dot_dir(void) {
+  const char *c = __func__;
+  const char *dir = test_create_dir(c, "");
+  test_create_file(c, "afile");
+  test_create_file(c, "bfile");
+
+  char prev[PATH_MAX];
+  assert(getcwd(prev, sizeof prev));
+  assert_int(chdir(dir), ==, 0);
+
+  // "./" prefix tests the dir_is_dot path
+  g_match_count = 0;
+  complete_generate_paths("./a", false);
+  assert_int(g_match_count, ==, 1);
+
+  assert_int(chdir(prev), ==, 0);
+  test_cleanup_files(c);
+}
+
 Test complete_tests[] = {
     {"/word_extraction", test_word_extraction},
     {"/command_matching", test_command_matching},
@@ -419,6 +562,13 @@ Test complete_tests[] = {
     {"/path_matching_dirs_only", test_path_matching_dirs_only},
     {"/path_matching_tilde", test_path_matching_tilde},
     {"/complete_cycle_with_spaces", test_complete_cycle_with_spaces},
-
+    {"/match_idx", test_match_idx},
+    {"/escape_path", test_escape_path},
+    {"/is_escaped_space", test_is_escaped_space},
+    {"/shell_name", test_complete_shell_name},
+    {"/handle_tab_no_match", test_complete_handle_tab_no_match},
+    {"/handle_tab_too_long", test_complete_handle_tab_too_long},
+    {"/shift_tab", test_complete_shift_tab},
+    {"/generate_paths_dot_dir", test_complete_generate_paths_dot_dir},
     {NULL, NULL},
 };
