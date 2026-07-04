@@ -59,6 +59,20 @@ static void test_shell_quote(void) {
 
   shell_quote("`backtick`", buf, sizeof buf);
   assert_string_equal("'`backtick`'", buf);
+
+  // buf_size == 0: returns without modifying buffer
+  {
+    buf[0] = 'X';
+    shell_quote("hello", buf, 0);
+    assert_int(buf[0], ==, 'X');
+  }
+
+  // buf_size too small for full quote: truncates
+  {
+    char small[3];
+    shell_quote("hello", small, sizeof small);
+    assert_int(strlen(small), <=, 2);
+  }
 }
 
 static void test_os_popen_full_shell_basic(void) {
@@ -140,6 +154,19 @@ static void test_os_exec_output_spaces(void) {
   assert(g_msg_type == MSG_TYPE_INFO);
 }
 
+static void test_build_cmd_too_long(void) {
+  char cmd[16];
+  // g_cursor.name is too long -> build_cmd returns false
+  strcpy(g_cursor.name, "a_very_long_filename_that_exceeds_buffer_size");
+  assert(!build_cmd(cmd, sizeof cmd, "echo", "", ""));
+}
+
+static void test_os_exec_output_error(void) {
+  // os_exec_output_deferred with a failing command
+  os_exec_output("nonexistent_command_xyz", "");
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+}
+
 Test os_tests[] = {
     {"/exec_output", test_os_exec_output},
     {"/shell_quote", test_shell_quote},
@@ -149,6 +176,7 @@ Test os_tests[] = {
     {"/popen_full_shell_ansi_preserved", test_os_popen_full_shell_ansi_preserved},
     {"/exec_spaces", test_os_exec_spaces},
     {"/exec_output_spaces", test_os_exec_output_spaces},
-
+    {"/build_cmd_too_long", test_build_cmd_too_long},
+    {"/exec_output_error", test_os_exec_output_error},
     {NULL, NULL},
 };
