@@ -74,7 +74,7 @@ void complete_cache(void) {
 
   const char *path_env = getenv("PATH");
   if (path_env) {
-    char path_copy[4096];
+    char path_copy[BUF_SIZE];
     strlcpy(path_copy, path_env, sizeof path_copy);
     char *dir = strtok(path_copy, ":");
     while (dir && g_cache_cmd_count < COMPLETION_MAX) {
@@ -86,7 +86,7 @@ void complete_cache(void) {
             free(entries[i]);
             continue;
           }
-          char full[4096];
+          char full[PATH_MAX];
           int sn = snprintf(full, sizeof full, "%s/%s", dir, entries[i]->d_name);
           if (sn >= 0 && (size_t)sn < sizeof full && access(full, X_OK) == 0) {
             if (g_cache_cmd_count < COMPLETION_MAX) {

@@ -98,7 +98,7 @@ const unsigned int OPT_FULL_SHELL = 1;
 const unsigned int OPT_CMD_COMPLETE = 1;
 
 // Enable multi-selection with space
-// Will allocate an extra ~256KB static memory
+// Will allocate an extra ~256KB (Linux) static memory
 const unsigned int OPT_MULTISELECT = 1;
 
 // Enable command history (up/down arrows to recall previous commands)
@@ -106,7 +106,7 @@ const unsigned int OPT_MULTISELECT = 1;
 const unsigned int OPT_CMD_HISTORY = 1;
 
 // Remember cursor position in the right column when moving back multiple directories
-// Will allocate an extra ~8KB static memory for the cursor history stack
+// Will allocate an extra ~8KB (Linux) static memory for the cursor history stack
 const unsigned int OPT_CURSOR_HISTORY = 1;
 
 // Poll interval in ms for directory changes and clipboard sync (0 to disable)

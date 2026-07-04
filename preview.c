@@ -156,14 +156,14 @@ static void *preview_worker(void *arg) {
     const int preview_x = current_offset_x + 2;
     const int preview_width = MAX(tb_width() - preview_x, 1);
 
-    const size_t read_cap = (size_t)MAX(4096, preview_width * 4);
+    const size_t read_cap = (size_t)MAX(BUF_SIZE, preview_width * 4);
     char *read_buf = malloc(read_cap);
     if (!read_buf) {
       close(pipefd[0]);
       continue;
     }
 
-    const size_t line_cap = (size_t)MAX((int)preview_width * 8 + 128, 4096);
+    const size_t line_cap = (size_t)MAX((int)preview_width * 8 + 128, BUF_SIZE);
     char *line_buf = malloc(line_cap);
     if (!line_buf) {
       free(read_buf);

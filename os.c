@@ -357,7 +357,7 @@ static int os_popen_full_shell(const char *cmd, char *buf, const size_t buf_size
   sig_child_pid = 0;
 
   {
-    char drain[4096];
+    char drain[BUF_SIZE];
     while ((n = read(read_fd, drain, sizeof(drain))) > 0)
       ;
   }
@@ -389,7 +389,7 @@ static int os_popen_full_shell(const char *cmd, char *buf, const size_t buf_size
 }
 
 bool os_exec(const char *c, const char *arg) {
-  char cmd[4096];
+  char cmd[BUF_SIZE];
   if (!build_cmd(cmd, sizeof cmd, c, arg, "")) {
     snprintf(g_msg, sizeof g_msg, "(%s snprintf) command too long %lu", __func__, sizeof(cmd));
     g_msg_type = MSG_TYPE_ERROR;
@@ -405,7 +405,7 @@ bool os_exec(const char *c, const char *arg) {
 }
 
 void os_exec_output_deferred(const char *c, const char *arg, void (*indicator_cb)(void), const int threshold_ms) {
-  char cmd[4096];
+  char cmd[BUF_SIZE];
 
   const char *marker = "--CWD_MARKER--";
   const char *suffix = " 2>&1; _clf_s=$?; printf '%s%s\\n' '--CWD_MARKER--' \"$PWD\"; exit $_clf_s";

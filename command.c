@@ -7,7 +7,7 @@
 #define CMD_HISTORY_MAX 10
 
 static struct {
-  char history[CMD_HISTORY_MAX][4096]; // ~40KB
+  char history[CMD_HISTORY_MAX][BUF_SIZE]; // ~40KB
   int count;
   int cursor;
 } command_history;

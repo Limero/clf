@@ -97,7 +97,7 @@ static int nav_get_prompt_char(const char *prompt) {
 
 // Show a prompt with editable input buffer, returns the result or NULL on cancel
 static char *nav_get_prompt_input(const char *prompt, const char *initial) {
-  static char buf[4096];
+  static char buf[PATH_MAX];
   strlcpy(buf, initial, sizeof buf);
   int cursor = strlen(buf);
   char *dot = strrchr(buf, '.');

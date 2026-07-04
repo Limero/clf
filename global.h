@@ -2,6 +2,7 @@
 
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
+#define BUF_SIZE 4096
 
 #include "config.h"
 #include <limits.h>
@@ -27,7 +28,7 @@ static int g_right_column_idx = 0;
 static int g_cursor_history[CURSOR_HISTORY_MAX]; // ~8KB on Linux
 static int g_cursor_history_count = 0;
 
-static char g_msg[4096] = "";
+static char g_msg[BUF_SIZE] = "";
 static msg_type_t g_msg_type;
 static int g_msg_line_count = 0;
 
@@ -53,7 +54,7 @@ static bool g_yanked_is_move = false;
 
 #define MAX_SELECTED 64
 static int g_selected_count = 0;
-static char g_selected_paths[MAX_SELECTED][PATH_MAX]; // ~256KB
+static char g_selected_paths[MAX_SELECTED][PATH_MAX]; // ~256KB on Linux
 static int g_yanked_count = 0;
 static char g_yanked_paths[MAX_SELECTED][PATH_MAX];
 
@@ -80,7 +81,7 @@ static struct dirent **g_namelist_right = NULL;
 static pthread_mutex_t g_tb_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 static struct {
-  char chars[4096];
+  char chars[BUF_SIZE];
   int len; // without NUL-termination
   int cursor;
 } g_current_command;

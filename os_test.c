@@ -39,7 +39,7 @@ static void test_os_exec_output(void) {
 }
 
 static void test_shell_quote(void) {
-  char buf[4096];
+  char buf[BUF_SIZE];
 
   shell_quote("", buf, sizeof buf);
   assert_string_equal("''", buf);
@@ -61,7 +61,7 @@ static void test_shell_quote(void) {
 }
 
 static void test_os_popen_full_shell_basic(void) {
-  char buf[4096];
+  char buf[BUF_SIZE];
   int status;
 
   // Simple command that echoes
@@ -83,7 +83,7 @@ static void test_os_popen_full_shell_signal_handlers(void) {
   struct sigaction sa_before, sa_after;
 
   sigaction(SIGINT, NULL, &sa_before);
-  char buf[4096];
+  char buf[BUF_SIZE];
   os_popen_full_shell("echo test; exit 0", buf, sizeof buf, NULL, 0);
   sigaction(SIGINT, NULL, &sa_after);
   assert(sa_before.sa_handler == sa_after.sa_handler);
