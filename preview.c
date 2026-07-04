@@ -132,6 +132,16 @@ static void *preview_worker(void *arg) {
     }
 
     if (pid == 0) {
+      // Detach from the controlling terminal and cut off stdin so previewers
+      // (e.g. chafa) can't probe the tty; their query replies would otherwise
+      // reach clf's input and get misread as keystrokes.
+      setsid();
+      const int nullfd = open("/dev/null", O_RDONLY);
+      if (nullfd >= 0) {
+        dup2(nullfd, STDIN_FILENO);
+        if (nullfd > STDERR_FILENO)
+          close(nullfd);
+      }
       dup2(pipefd[1], STDOUT_FILENO);
       dup2(pipefd[1], STDERR_FILENO);
       close(pipefd[0]);
