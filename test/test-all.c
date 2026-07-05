@@ -57,6 +57,21 @@ void test_all_testfiles_included(void) {
   assert_int(count_test_files("test"), ==, sizeof(test_suites) / sizeof(test_suites[0]) - 2);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  if (argc == 2 && strcmp(argv[1], "--sighup-test-helper") == 0) {
+    const pid_t pid = fork();
+    if (pid == 0) {
+      const char *const marker = "/tmp/clf_test_sighup_daemon_result";
+      usleep(10000);
+      FILE *f = fopen(marker, "w");
+      if (f) {
+        fputs("alive", f);
+        fclose(f);
+      }
+      _exit(0);
+    }
+    _exit(0);
+  }
+
   return run_all(test_suites) > 0;
 }

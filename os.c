@@ -266,6 +266,7 @@ static int os_popen_full_shell(const char *cmd, char *buf, const size_t buf_size
   }
 
   if (pid == 0) {
+    signal(SIGHUP, SIG_IGN); // Required for SSHFS to work
     signal(SIGINT, SIG_DFL);
     signal(SIGQUIT, SIG_DFL);
     signal(SIGPIPE, SIG_DFL);

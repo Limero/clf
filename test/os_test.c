@@ -167,6 +167,28 @@ static void test_os_exec_output_error(void) {
   assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
 }
 
+static void test_os_sighup_daemon_race(void) {
+  const char *const marker = "/tmp/clf_test_sighup_daemon_result";
+  remove(marker);
+
+  char helper_path[PATH_MAX];
+  const ssize_t n = readlink("/proc/self/exe", helper_path, sizeof(helper_path) - 1);
+  assert(n > 0);
+  helper_path[n] = '\0';
+
+  char cmd[PATH_MAX + 64];
+  const int wrote = snprintf(cmd, sizeof cmd, "'%s' --sighup-test-helper", helper_path);
+  assert_int(wrote, <, (int)sizeof(cmd));
+
+  os_exec_output(cmd, "");
+
+  usleep(50000);
+
+  struct stat st = {0};
+  assert_int(stat(marker, &st), ==, 0);
+  remove(marker);
+}
+
 static void test_is_tui_output(void) {
   assert(is_tui_output("\033[?1049h") == true);
   assert(is_tui_output("\033[?1047h") == true);
@@ -189,5 +211,6 @@ Test os_tests[] = {
     {"/build_cmd_too_long", test_build_cmd_too_long},
     {"/exec_output_error", test_os_exec_output_error},
     {"/is_tui_output", test_is_tui_output},
+    {"/sighup_daemon_race", test_os_sighup_daemon_race},
     {NULL, NULL},
 };
