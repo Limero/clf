@@ -1017,6 +1017,478 @@ static void test_reload_dir_middle_no_mtim(void) {
   OPT_POLL_DIR_CHANGES_MTIME = saved;
 }
 
+static void test_draw_middle_column_with_numbers(void) {
+  const char *c = __func__;
+  test_create_dir(c, "dir");
+  test_create_file(c, "dir/file");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/dir", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  const unsigned int saved_number = OPT_NUMBER;
+  OPT_NUMBER = 1;
+
+  draw_middle_column(15, 24);
+
+  assert_int(tb_fake_get_cell(15, 1).ch, ==, '1');
+
+  OPT_NUMBER = saved_number;
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+
+  tb_shutdown();
+  tb_fake_reset();
+  test_cleanup_files(c);
+}
+
+static void test_draw_left_column(void) {
+  const char *c = __func__;
+  test_create_dir(c, "parent");
+  test_create_file(c, "parent/sibling");
+  test_create_dir(c, "parent/subdir");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/parent/subdir", c);
+  g_update.dir_left = true;
+
+  char prev_cwd[PATH_MAX];
+  assert(getcwd(prev_cwd, sizeof prev_cwd) != NULL);
+  assert_int(chdir(g_cwd), ==, 0);
+
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  const unsigned int saved_mtime = OPT_POLL_DIR_CHANGES_MTIME;
+  OPT_POLL_DIR_CHANGES_MTIME = 1;
+
+  draw_left_column(0, 12);
+
+  assert_int(tb_fake_get_cell(2, 1).ch, ==, 's');
+
+  OPT_POLL_DIR_CHANGES_MTIME = saved_mtime;
+
+  if (g_namelist_left != NULL) {
+    for (int i = 0; i < g_items_in_left_dir; i++)
+      free(g_namelist_left[i]);
+    free(g_namelist_left);
+    g_namelist_left = NULL;
+  }
+
+  tb_shutdown();
+  tb_fake_reset();
+
+  assert_int(chdir(prev_cwd), ==, 0);
+  test_cleanup_files(c);
+}
+
+static void test_draw_right_column_directory(void) {
+  const char *c = __func__;
+  test_create_dir(c, "root");
+  test_create_file(c, "root/file");
+  test_create_dir(c, "root/child");
+  test_create_file(c, "root/child/x");
+  test_create_file(c, "root/child/y");
+  test_create_file(c, "root/child/z");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/root", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  set_cursor_idx_to_name("child");
+  strlcpy(g_cursor.name, "child", sizeof g_cursor.name);
+
+  g_update.dir_right = true;
+
+  char prev_cwd[PATH_MAX];
+  assert(getcwd(prev_cwd, sizeof prev_cwd) != NULL);
+  assert_int(chdir(g_cwd), ==, 0);
+
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  const unsigned int saved_sixel = OPT_IMAGE_SIXEL;
+  const unsigned int saved_mtime = OPT_POLL_DIR_CHANGES_MTIME;
+  OPT_IMAGE_SIXEL = 1;
+  OPT_POLL_DIR_CHANGES_MTIME = 1;
+
+  draw_right_column(40, 38);
+
+  assert_int(tb_fake_get_cell(42, 1).ch, ==, 'x');
+
+  OPT_IMAGE_SIXEL = saved_sixel;
+  OPT_POLL_DIR_CHANGES_MTIME = saved_mtime;
+
+  if (g_namelist_right != NULL) {
+    for (int i = 0; i < g_items_in_right_dir; i++)
+      free(g_namelist_right[i]);
+    free(g_namelist_right);
+    g_namelist_right = NULL;
+  }
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+
+  tb_shutdown();
+  tb_fake_reset();
+
+  assert_int(chdir(prev_cwd), ==, 0);
+  test_cleanup_files(c);
+}
+
+static void test_draw_path_nonhome(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_cwd, "/etc", sizeof g_cwd);
+  g_username = "user";
+  g_username_len = 4;
+  g_hostname = "host";
+  g_hostname_len = 4;
+  g_homepath = "/home/user";
+  g_homepath_len = 10;
+  strlcpy(g_cursor.name, "myfile", sizeof g_cursor.name);
+
+  draw_path();
+
+  const int offset = g_username_len + g_hostname_len + 2;
+  assert_int(tb_fake_get_cell(offset, 0).ch, ==, '/');
+  assert_int(tb_fake_get_cell(offset + 1, 0).ch, ==, 'e');
+  assert_int(tb_fake_get_cell(offset + strlen(g_cwd) + 1, 0).ch, ==, 'm');
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_left_column_root(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_cwd, "/", sizeof g_cwd);
+  draw_left_column(0, 12);
+
+  for (int y = 1; y < tb_height() - 1; y++) {
+    for (int x = 0; x < 13; x++) {
+      assert_int(tb_fake_get_cell(x, y).ch, ==, ' ');
+    }
+  }
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_middle_column_empty(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  g_items_in_middle_dir = 0;
+  g_update.dir_middle = false;
+
+  draw_middle_column(15, 24);
+
+  assert_int(tb_fake_get_cell(16, 1).ch, ==, 'e');
+  assert_int(tb_fake_get_cell(17, 1).ch, ==, 'm');
+  assert_int(tb_fake_get_cell(18, 1).ch, ==, 'p');
+  assert_int(tb_fake_get_cell(19, 1).ch, ==, 't');
+  assert_int(tb_fake_get_cell(20, 1).ch, ==, 'y');
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_status_normal_lstat_fail(void) {
+  memset(g_cwd, 'a', sizeof g_cwd - 1);
+  g_cwd[sizeof g_cwd - 1] = '\0';
+  strlcpy(g_cursor.name, "x", sizeof g_cursor.name);
+  g_items_in_middle_dir = 5;
+
+  g_msg[0] = '\0';
+  g_msg_type = MSG_TYPE_INFO;
+
+  draw_status_normal(0);
+
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+  assert(strstr(g_msg, "lstat") != NULL);
+}
+
+static void test_draw_status_command_completion_99plus(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_current_command.chars, "ec", sizeof g_current_command.chars);
+  g_current_command.len = 2;
+  g_current_command.cursor = 2;
+  g_search_idx_before = -1;
+
+  g_completing = true;
+  g_match_count = COMPLETION_MAX_MATCHES;
+  g_match_idx = 0;
+
+  draw_status_command();
+
+  assert_int(tb_fake_get_cell(4, 23).ch, ==, '[');
+  assert_int(tb_fake_get_cell(5, 23).ch, ==, '1');
+  assert_int(tb_fake_get_cell(6, 23).ch, ==, '/');
+  assert_int(tb_fake_get_cell(7, 23).ch, ==, '9');
+  assert_int(tb_fake_get_cell(8, 23).ch, ==, '9');
+  assert_int(tb_fake_get_cell(9, 23).ch, ==, '+');
+
+  g_completing = false;
+  g_match_count = 0;
+  g_match_idx = -1;
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_is_yanked_entry_snprintf_fail(void) {
+  char long_base[PATH_MAX];
+  memset(long_base, 'a', PATH_MAX - 1);
+  long_base[PATH_MAX - 1] = '\0';
+
+  assert(!is_yanked_entry(long_base, "x"));
+}
+
+static void test_draw_left_column_scandir_error(void) {
+  const char *c = __func__;
+  test_create_dir(c, "errparent");
+  test_create_dir(c, "errparent/child");
+
+  char parent_path[PATH_MAX];
+  snprintf(parent_path, sizeof parent_path, "/tmp/%s/errparent", c);
+  char child_path[PATH_MAX];
+  snprintf(child_path, sizeof child_path, "/tmp/%s/errparent/child", c);
+
+  char prev_cwd[PATH_MAX];
+  assert(getcwd(prev_cwd, sizeof prev_cwd) != NULL);
+  assert_int(chdir(child_path), ==, 0);
+
+  assert_int(chmod(parent_path, 0000), ==, 0);
+
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/errparent/child", c);
+  g_update.dir_left = true;
+
+  draw_left_column(0, 12);
+
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+  assert(strstr(g_msg, "scandir") != NULL);
+
+  chmod(parent_path, 0700);
+
+  if (g_namelist_left != NULL) {
+    for (int i = 0; i < g_items_in_left_dir; i++)
+      free(g_namelist_left[i]);
+    free(g_namelist_left);
+    g_namelist_left = NULL;
+  }
+
+  tb_shutdown();
+  tb_fake_reset();
+
+  assert_int(chdir(prev_cwd), ==, 0);
+  test_cleanup_files(c);
+}
+
+static void test_draw_left_column_empty(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  g_items_in_left_dir = 0;
+  g_update.dir_left = false;
+
+  draw_left_column(0, 12);
+
+  for (int y = 1; y < tb_height() - 1; y++) {
+    for (int x = 0; x < 13; x++) {
+      assert_int(tb_fake_get_cell(x, y).ch, ==, ' ');
+    }
+  }
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_draw_left_column_scroll(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_cwd, "/tmp/testdir", sizeof g_cwd);
+  g_items_in_left_dir = 50;
+  g_left_column_idx = 45;
+  g_update.dir_left = false;
+
+  g_namelist_left = calloc(50, sizeof(*g_namelist_left));
+  for (int i = 0; i < 50; i++) {
+    g_namelist_left[i] = calloc(1, sizeof(struct dirent));
+    g_namelist_left[i]->d_type = DT_REG;
+    snprintf(g_namelist_left[i]->d_name, sizeof g_namelist_left[i]->d_name, "file%d", i);
+  }
+
+  draw_left_column(0, 12);
+
+  assert_int(tb_fake_get_cell(2, 1).ch, ==, 'f');
+
+  for (int i = 0; i < g_items_in_left_dir; i++)
+    free(g_namelist_left[i]);
+  free(g_namelist_left);
+  g_namelist_left = NULL;
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_reload_dir_middle_cursor_name_restore(void) {
+  const char *c = __func__;
+  test_create_dir(c, "namedir");
+  test_create_file(c, "namedir/alpha");
+  test_create_file(c, "namedir/bravo");
+  test_create_file(c, "namedir/charlie");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/namedir", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  assert_int(g_items_in_middle_dir, ==, 3);
+
+  strlcpy(g_cursor.name, "bravo", sizeof g_cursor.name);
+  g_cursor.idx = 0;
+  g_update.dir_middle = true;
+
+  reload_dir_middle();
+
+  assert_int(g_cursor.idx, ==, 1);
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+}
+
+static void test_draw_right_column_enoint(void) {
+  const char *c = __func__;
+  test_create_dir(c, "renoint");
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/renoint", c);
+
+  char prev_cwd[PATH_MAX];
+  assert(getcwd(prev_cwd, sizeof prev_cwd) != NULL);
+  assert_int(chdir(g_cwd), ==, 0);
+
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_cursor.name, "nonexistent", sizeof g_cursor.name);
+  g_update.dir_right = true;
+
+  draw_right_column(40, 38);
+
+  for (int x = 40; x < tb_width(); x++) {
+    assert_int(tb_fake_get_cell(x, 1).ch, ==, ' ');
+  }
+
+  if (g_namelist_right != NULL) {
+    for (int i = 0; i < g_items_in_right_dir; i++)
+      free(g_namelist_right[i]);
+    free(g_namelist_right);
+    g_namelist_right = NULL;
+  }
+
+  tb_shutdown();
+  tb_fake_reset();
+
+  assert_int(chdir(prev_cwd), ==, 0);
+  test_cleanup_files(c);
+}
+
+static void test_draw_right_column_scandir_error(void) {
+  const char *c = __func__;
+  test_create_dir(c, "errrdir");
+  test_create_file(c, "errrdir/afile");
+
+  char dir_path[PATH_MAX];
+  snprintf(dir_path, sizeof dir_path, "/tmp/%s/errrdir", c);
+
+  assert_int(chmod(dir_path, 0000), ==, 0);
+
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_cursor.name, dir_path, sizeof g_cursor.name);
+  g_update.dir_right = true;
+
+  draw_right_column(40, 38);
+
+  chmod(dir_path, 0700);
+
+  if (g_namelist_right != NULL) {
+    for (int i = 0; i < g_items_in_right_dir; i++)
+      free(g_namelist_right[i]);
+    free(g_namelist_right);
+    g_namelist_right = NULL;
+  }
+
+  tb_shutdown();
+  tb_fake_reset();
+
+  test_cleanup_files(c);
+}
+
+static void test_draw_right_column_scroll(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_cwd, "/tmp/testdir", sizeof g_cwd);
+  strlcpy(g_cursor.name, "subdir", sizeof g_cursor.name);
+  g_items_in_right_dir = 50;
+  g_right_column_idx = 45;
+  g_update.dir_right = false;
+
+  g_namelist_right = calloc(50, sizeof(*g_namelist_right));
+  for (int i = 0; i < 50; i++) {
+    g_namelist_right[i] = calloc(1, sizeof(struct dirent));
+    g_namelist_right[i]->d_type = DT_REG;
+    snprintf(g_namelist_right[i]->d_name, sizeof g_namelist_right[i]->d_name, "file%d", i);
+  }
+
+  draw_right_column(40, 38);
+
+  assert_int(tb_fake_get_cell(42, 1).ch, ==, 'f');
+
+  for (int i = 0; i < g_items_in_right_dir; i++)
+    free(g_namelist_right[i]);
+  free(g_namelist_right);
+  g_namelist_right = NULL;
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
 Test draw_tests[] = {
     {"/count_msg_lines", test_count_msg_lines},
     {"/ansi_find_seg_end", test_ansi_find_seg_end},
@@ -1060,5 +1532,21 @@ Test draw_tests[] = {
     {"/draw_streaming_msg", test_draw_streaming_msg},
     {"/draw_status_normal", test_draw_status_normal},
     {"/set_cursor_idx_to_search", test_set_cursor_idx_to_search},
+    {"/draw_middle_column_with_numbers", test_draw_middle_column_with_numbers},
+    {"/draw_left_column", test_draw_left_column},
+    {"/draw_left_column_empty", test_draw_left_column_empty},
+    {"/draw_left_column_root", test_draw_left_column_root},
+    {"/draw_left_column_scandir_error", test_draw_left_column_scandir_error},
+    {"/draw_left_column_scroll", test_draw_left_column_scroll},
+    {"/draw_middle_column_empty", test_draw_middle_column_empty},
+    {"/draw_path_nonhome", test_draw_path_nonhome},
+    {"/draw_right_column_directory", test_draw_right_column_directory},
+    {"/draw_right_column_enoint", test_draw_right_column_enoint},
+    {"/draw_right_column_scandir_error", test_draw_right_column_scandir_error},
+    {"/draw_right_column_scroll", test_draw_right_column_scroll},
+    {"/draw_status_command_completion_99plus", test_draw_status_command_completion_99plus},
+    {"/draw_status_normal_lstat_fail", test_draw_status_normal_lstat_fail},
+    {"/is_yanked_entry_snprintf_fail", test_is_yanked_entry_snprintf_fail},
+    {"/reload_dir_middle_cursor_name_restore", test_reload_dir_middle_cursor_name_restore},
     {NULL, NULL},
 };

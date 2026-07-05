@@ -1108,6 +1108,22 @@ static void test_nav_execute_cmd(void) {
   }
 }
 
+static void test_nav_execute_cmd_command(void) {
+  // command starting with ':' runs os_exec_output_deferred
+  {
+    const unsigned int saved = OPT_CURSOR_TO_NEW_FILE;
+    OPT_CURSOR_TO_NEW_FILE = 0;
+    g_update.dir_left = false;
+    g_update.dir_middle = false;
+    g_update.dir_right = false;
+    assert(nav_execute_cmd(":echo test", 0) == false);
+    assert(g_update.dir_left);
+    assert(g_update.dir_middle);
+    assert(g_update.dir_right);
+    OPT_CURSOR_TO_NEW_FILE = saved;
+  }
+}
+
 static void test_nav_handle_event_char_normal(void) {
   struct tb_event ev = {0};
   int repeat = 0;
@@ -1134,6 +1150,77 @@ static void test_nav_handle_event_char_normal(void) {
     assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
     test_assert_string_contains(g_msg, "unknown mapping");
   }
+}
+
+static void test_nav_handle_event_char_normal_prefix(void) {
+  // matching prefix: 'c' + 'h' executes ":cd ~"
+  {
+    tb_fake_set_size(80, 24);
+    tb_fake_reset();
+    tb_init();
+
+    struct tb_event ev = {0};
+    ev.ch = 'c';
+    ev.key = 0;
+    int repeat = 0;
+
+    tb_fake_push_char('h');
+
+    const unsigned int saved = OPT_CURSOR_TO_NEW_FILE;
+    OPT_CURSOR_TO_NEW_FILE = 0;
+
+    g_update.dir_left = false;
+    g_update.dir_middle = false;
+    g_update.dir_right = false;
+    assert_int(nav_handle_event_character_normal(&ev, &repeat), ==, 0);
+    assert(g_update.dir_left);
+    assert(g_update.dir_middle);
+    assert(g_update.dir_right);
+
+    OPT_CURSOR_TO_NEW_FILE = saved;
+
+    tb_shutdown();
+    tb_fake_reset();
+  }
+
+  // non-matching prefix: 'c' + 'x' shows error
+  {
+    tb_fake_set_size(80, 24);
+    tb_fake_reset();
+    tb_init();
+
+    struct tb_event ev = {0};
+    ev.ch = 'c';
+    ev.key = 0;
+    int repeat = 0;
+
+    tb_fake_push_char('x');
+
+    g_msg[0] = '\0';
+    g_msg_type = MSG_TYPE_INFO;
+    assert_int(nav_handle_event_character_normal(&ev, &repeat), ==, 0);
+    assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+    test_assert_string_contains(g_msg, "unknown mapping: cx");
+
+    tb_shutdown();
+    tb_fake_reset();
+  }
+}
+
+static void test_nav_handle_event_char_normal_single_key(void) {
+  // 'j' maps to nav_down (key2==0 match)
+  {
+    struct tb_event ev = {0};
+    ev.ch = 'j';
+    ev.key = 0;
+    int repeat = 0;
+    g_cursor.idx = 5;
+    g_items_in_middle_dir = 10;
+    assert_int(nav_handle_event_character_normal(&ev, &repeat), ==, 0);
+    assert_int(g_cursor.idx, ==, 6);
+  }
+
+  g_namelist_middle = NULL;
 }
 
 static void test_nav_handle_event_command(void) {
@@ -1209,6 +1296,19 @@ static void test_nav_handle_event_more(void) {
     ev.key = TB_KEY_ESC;
     assert_int(nav_handle_event(&ev, &repeat), ==, 0);
     assert_int(g_current_mode, ==, MODE_NORMAL);
+  }
+}
+
+static void test_nav_handle_event_default(void) {
+  // fallthrough return when mode is neither NORMAL nor COMMAND
+  {
+    struct tb_event ev = {0};
+    int repeat = 0;
+    ev.type = TB_EVENT_KEY;
+    ev.key = 9999;
+    g_current_mode = 999;
+    assert_int(nav_handle_event(&ev, &repeat), ==, 0);
+    g_current_mode = MODE_NORMAL;
   }
 }
 
@@ -1354,6 +1454,41 @@ static void test_nav_handle_event_mouse_normal_wrapper(void) {
   tb_fake_reset();
 }
 
+static void test_nav_delete_single_confirm(void) {
+  const char *c = __func__;
+  test_create_dir(c, "del");
+  test_create_file(c, "del/file");
+
+  g_namelist_middle = NULL;
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/del", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  const int count = g_items_in_middle_dir;
+  g_selected_count = 0;
+  strlcpy(g_cursor.name, "file", sizeof g_cursor.name);
+
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+  tb_fake_push_char('y');
+  g_cursor.idx = 1;
+  assert_int(nav_delete(0), ==, 0);
+  assert(g_update.dir_middle);
+  assert(g_update.dir_right);
+  assert_int(g_cursor.idx, ==, 0);
+
+  for (int i = 0; i < count; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+
+  tb_shutdown();
+  tb_fake_reset();
+  test_cleanup_files(c);
+}
+
 static void test_nav_delete(void) {
   // no items in directory: early return
   {
@@ -1465,8 +1600,40 @@ static void test_nav_delete(void) {
 }
 
 static void test_nav_paste(void) {
-  g_update.dir_middle = false;
-  assert_int(nav_paste(0), ==, 0);
+  // no clipboard file: returns 0, no flags set
+  {
+    unlink(CLIPBOARD_FILE);
+    g_update.dir_middle = false;
+    assert_int(nav_paste(0), ==, 0);
+    assert(!g_update.dir_middle);
+  }
+
+  // with clipboard file: returns 0, flags set
+  {
+    const char *c = __func__;
+    test_create_dir(c, "paste_src");
+    test_create_dir(c, "paste_dst");
+    test_create_file(c, "paste_src/f1");
+
+    char path[500];
+    snprintf(path, sizeof path, "/tmp/%s/paste_src/f1", c);
+
+    g_update.dir_left = false;
+    g_update.dir_middle = false;
+    g_update.dir_right = false;
+
+    unlink(CLIPBOARD_FILE);
+    copy_yank((const char *[]){path}, 1, false);
+
+    snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/paste_dst", c);
+    assert_int(nav_paste(0), ==, 0);
+    assert(g_update.dir_left);
+    assert(g_update.dir_middle);
+    assert(g_update.dir_right);
+
+    unlink(CLIPBOARD_FILE);
+    test_cleanup_files(c);
+  }
 }
 
 static void test_nav_handle_event_mouse_normal(void) {
@@ -1900,6 +2067,132 @@ static void test_nav_cd_prev_chdir_error(void) {
   assert(chdir(saved_cwd) == 0);
 }
 
+static void test_nav_handle_event_command_execute(void) {
+  const char *c = __func__;
+  test_create_dir(c, "files");
+  test_create_file(c, "files/a");
+  test_create_file(c, "files/b");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/files", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+  g_cursor.idx = 0;
+
+  g_current_mode = MODE_COMMAND;
+  strlcpy(g_current_command.chars, "echo ok", sizeof g_current_command.chars);
+  g_current_command.len = 7;
+  g_current_command.cursor = 7;
+  g_search_idx_before = -1;
+
+  const unsigned int saved = OPT_CURSOR_TO_NEW_FILE;
+  OPT_CURSOR_TO_NEW_FILE = 0;
+
+  struct tb_event ev = {0};
+  ev.key = TB_KEY_ENTER;
+  const int result = nav_handle_event_command(&ev);
+  assert_int(result, ==, 0);
+  assert_int(g_current_mode, ==, MODE_NORMAL);
+  assert(g_update.dir_left);
+  assert(g_update.dir_middle);
+  assert(g_update.dir_right);
+
+  g_msg[0] = '\0';
+  g_msg_type = MSG_TYPE_INFO;
+  OPT_CURSOR_TO_NEW_FILE = saved;
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+}
+
+static void test_nav_handle_event_command_cd_dash(void) {
+  const char *c = __func__;
+  test_create_dir(c, "files");
+  test_create_file(c, "files/a");
+  test_create_file(c, "files/b");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/files", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+  g_cursor.idx = 0;
+
+  g_current_mode = MODE_COMMAND;
+  strlcpy(g_current_command.chars, "cd -", sizeof g_current_command.chars);
+  g_current_command.len = 4;
+  g_current_command.cursor = 4;
+  g_search_idx_before = -1;
+
+  struct tb_event ev = {0};
+  ev.key = TB_KEY_ENTER;
+  const int result = nav_handle_event_command(&ev);
+  assert_int(result, ==, 0);
+  assert_int(g_current_mode, ==, MODE_NORMAL);
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+}
+
+static void test_nav_handle_event_command_arrow_up(void) {
+  g_current_mode = MODE_COMMAND;
+  g_search_idx_before = -1;
+  strlcpy(g_current_command.chars, "test", sizeof g_current_command.chars);
+  g_current_command.len = 4;
+  g_current_command.cursor = 4;
+
+  const unsigned int saved = OPT_CMD_COMPLETE;
+  OPT_CMD_COMPLETE = 1;
+
+  struct tb_event ev = {0};
+  ev.key = TB_KEY_ARROW_UP;
+  const int result = nav_handle_event_command(&ev);
+  assert_int(result, ==, 0);
+
+  OPT_CMD_COMPLETE = saved;
+}
+
+static void test_nav_handle_event_command_arrow_down(void) {
+  g_current_mode = MODE_COMMAND;
+  g_search_idx_before = -1;
+
+  struct tb_event ev = {0};
+  ev.key = TB_KEY_ARROW_DOWN;
+  const int result = nav_handle_event_command(&ev);
+  assert_int(result, ==, 0);
+}
+
+static void test_nav_handle_event_command_tab(void) {
+  g_current_mode = MODE_COMMAND;
+  g_search_idx_before = -1;
+  strlcpy(g_current_command.chars, "ec", sizeof g_current_command.chars);
+  g_current_command.len = 2;
+  g_current_command.cursor = 2;
+
+  struct tb_event ev = {0};
+  ev.key = TB_KEY_TAB;
+  const int result = nav_handle_event_command(&ev);
+  assert_int(result, ==, 0);
+}
+
+static void test_nav_handle_event_command_back_tab(void) {
+  g_current_mode = MODE_COMMAND;
+  g_search_idx_before = -1;
+  strlcpy(g_current_command.chars, "ec", sizeof g_current_command.chars);
+  g_current_command.len = 2;
+  g_current_command.cursor = 2;
+
+  struct tb_event ev = {0};
+  ev.key = TB_KEY_BACK_TAB;
+  const int result = nav_handle_event_command(&ev);
+  assert_int(result, ==, 0);
+}
+
 static void test_nav_get_prompt_char_multiline_msg(void) {
   // g_msg with newlines -> rendered_lines > 1
   tb_fake_set_size(80, 24);
@@ -1944,12 +2237,16 @@ Test nav_tests[] = {
     {"/find", test_nav_find},
     {"/switch_mode", test_nav_switch_mode},
     {"/execute_cmd", test_nav_execute_cmd},
+    {"/execute_cmd_command", test_nav_execute_cmd_command},
     {"/handle_event_char_normal", test_nav_handle_event_char_normal},
+    {"/handle_event_char_normal_prefix", test_nav_handle_event_char_normal_prefix},
+    {"/handle_event_char_normal_single_key", test_nav_handle_event_char_normal_single_key},
     {"/handle_event_command", test_nav_handle_event_command},
     {"/handle_event_command_incsearch", test_nav_handle_event_command_incsearch},
     {"/handle_event_command_not_incsearch", test_nav_handle_event_command_not_incsearch},
     {"/handle_event_normal_more", test_nav_handle_event_normal_more},
     {"/handle_event_more", test_nav_handle_event_more},
+    {"/handle_event_default", test_nav_handle_event_default},
     {"/yank", test_nav_yank},
     {"/goto", test_nav_goto},
     {"/bottom", test_nav_bottom},
@@ -1960,6 +2257,7 @@ Test nav_tests[] = {
     {"/yank_copy_wrapper", test_nav_yank_copy_wrapper},
     {"/handle_event_mouse_normal", test_nav_handle_event_mouse_normal},
     {"/delete", test_nav_delete},
+    {"/delete_single_confirm", test_nav_delete_single_confirm},
     {"/paste", test_nav_paste},
     {"/handle_event_mouse", test_nav_handle_event_mouse},
     {"/down_wrapper", test_nav_down_wrapper},
@@ -1969,6 +2267,12 @@ Test nav_tests[] = {
     {"/search_prev_active", test_nav_search_prev_active},
     {"/multi_select_deselect_first", test_nav_multi_select_deselect_first},
     {"/yank_single_file", test_nav_yank_single_file},
+    {"/handle_event_command_execute", test_nav_handle_event_command_execute},
+    {"/handle_event_command_cd_dash", test_nav_handle_event_command_cd_dash},
+    {"/handle_event_command_arrow_up", test_nav_handle_event_command_arrow_up},
+    {"/handle_event_command_arrow_down", test_nav_handle_event_command_arrow_down},
+    {"/handle_event_command_tab", test_nav_handle_event_command_tab},
+    {"/handle_event_command_back_tab", test_nav_handle_event_command_back_tab},
     {"/dir_back_chdir_error", test_nav_dir_back_chdir_error},
     {"/cd_prev_chdir_error", test_nav_cd_prev_chdir_error},
     {"/get_prompt_char_multiline_msg", test_nav_get_prompt_char_multiline_msg},

@@ -221,6 +221,34 @@ static void test_popen_full_shell_no_shell(void) {
   OPT_FULL_SHELL = saved;
 }
 
+static void test_os_exec_build_cmd_fail(void) {
+  g_msg_type = MSG_TYPE_INFO;
+  g_msg[0] = '\0';
+  strcpy(g_cursor.name, "");
+
+  char long_cmd[BUF_SIZE];
+  memset(long_cmd, 'e', sizeof long_cmd - 6);
+  long_cmd[sizeof long_cmd - 6] = '\0';
+
+  assert(!os_exec(long_cmd, ""));
+  assert(g_msg_type == MSG_TYPE_ERROR);
+  test_assert_string_contains(g_msg, "command too long");
+}
+
+static void test_os_exec_output_deferred_build_cmd_fail(void) {
+  g_msg_type = MSG_TYPE_INFO;
+  g_msg[0] = '\0';
+  strcpy(g_cursor.name, "");
+
+  char long_cmd[BUF_SIZE];
+  memset(long_cmd, 'e', sizeof long_cmd - 77);
+  long_cmd[sizeof long_cmd - 77] = '\0';
+
+  os_exec_output_deferred(long_cmd, "", NULL, 0);
+  assert(g_msg_type == MSG_TYPE_ERROR);
+  test_assert_string_contains(g_msg, "command too long");
+}
+
 Test os_tests[] = {
     {"/exec_output", test_os_exec_output},
     {"/shell_quote", test_shell_quote},
@@ -235,5 +263,7 @@ Test os_tests[] = {
     {"/exec_output_error", test_os_exec_output_error},
     {"/is_tui_output", test_is_tui_output},
     {"/sighup_daemon_race", test_os_sighup_daemon_race},
+    {"/exec_build_cmd_fail", test_os_exec_build_cmd_fail},
+    {"/exec_output_deferred_build_cmd_fail", test_os_exec_output_deferred_build_cmd_fail},
     {NULL, NULL},
 };
