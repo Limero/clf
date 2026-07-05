@@ -2,12 +2,16 @@
 #include "test.c"
 
 static void test_command_mode_enter(void) {
+  g_msg[0] = 'x';
+  g_msg_line_count = 5;
   g_current_command.chars[0] = 'x';
   g_current_command.cursor = 5;
   g_current_command.len = 3;
 
   command_mode_enter();
 
+  assert_int(g_msg[0], ==, '\0');
+  assert_int(g_msg_line_count, ==, 0);
   assert_int(g_current_command.cursor, ==, 0);
   assert_int(g_current_command.chars[0], ==, '\0');
   assert_int(g_current_command.len, ==, 0);

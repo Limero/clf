@@ -30,6 +30,8 @@ static void string_remove_at(char *text, const int idx) {
 }
 
 void command_mode_enter(void) {
+  g_msg[0] = '\0';
+  g_msg_line_count = 0;
   g_current_command.cursor = 0;
   g_current_command.chars[0] = '\0';
   g_current_command.len = 0;
