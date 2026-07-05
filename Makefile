@@ -8,6 +8,7 @@ ALL_SRCS = $(wildcard *.c)
 COV_SRCS = color sixel preview draw nav os copy complete status command
 HEADERS = $(wildcard *.h) $(wildcard include/*.h)
 COV_TOOL = $(if $(findstring clang,$(CC)),llvm-cov gcov,gcov)
+SAN_FLAGS = $(shell $(CC) -fsanitize=address -x c -E /dev/null 2>/dev/null >/dev/null && echo -n "-fsanitize=address ")$(shell $(CC) -fsanitize=undefined -x c -E /dev/null 2>/dev/null >/dev/null && echo -n "-fsanitize=undefined")
 
 .PHONY: all clean install debug release test lint run
 
@@ -34,8 +35,8 @@ release: $(TARGET)
 
 test: test/test-all.c
 	@rm -rf test/coverage test/$(TARGET)-test *.gcno *.gcda *.gcov
-	$(CC) $(CFLAGS) -Wno-unused-variable -Wno-unused-function --coverage $(DEFINES) -o test/$(TARGET)-test test/test-all.c
-	./test/$(TARGET)-test
+	$(CC) $(CFLAGS) -Wno-unused-variable -Wno-unused-function --coverage $(SAN_FLAGS) $(DEFINES) -o test/$(TARGET)-test test/test-all.c
+	ASAN_OPTIONS=detect_leaks=0 ./test/$(TARGET)-test
 	@mkdir -p test/coverage
 	@$(COV_TOOL) -o test/$(TARGET)-test-test-all.gcno color.c > /dev/null 2>&1; true
 	@mv *.gcov test/coverage/ 2>/dev/null || true
