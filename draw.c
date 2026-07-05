@@ -305,7 +305,7 @@ static const char *exec_check_path(char *buf, const size_t bufsz, const char *di
 
 static void draw_left_column(const int offset_x, const int width) {
   if (strcmp(g_cwd, "/") == 0) {
-    clear_range(offset_x, width + 1, 1, tb_height() - 2);
+    clear_range(offset_x, width + 1, 1, tb_height() - 1);
     return;
   }
 
@@ -323,7 +323,7 @@ static void draw_left_column(const int offset_x, const int width) {
       snprintf(g_msg, sizeof g_msg, "(%s scandir) %s", __func__, strerror(errno));
       g_msg_type = MSG_TYPE_ERROR;
       g_items_in_left_dir = 0;
-      clear_range(offset_x, width + 1, 1, tb_height() - 2);
+      clear_range(offset_x, width + 1, 1, tb_height() - 1);
       return;
     }
 
@@ -348,7 +348,7 @@ static void draw_left_column(const int offset_x, const int width) {
   }
 
   if (g_items_in_left_dir == 0) {
-    clear_range(offset_x, width + 1, 1, tb_height() - 2);
+    clear_range(offset_x, width + 1, 1, tb_height() - 1);
     return;
   }
 
@@ -389,7 +389,7 @@ static void draw_left_column(const int offset_x, const int width) {
 
     y++;
   }
-  clear_range(offset_x, width + 1, y, tb_height() - 2);
+  clear_range(offset_x, width + 1, y, tb_height() - 1);
 }
 
 static int g_middle_start_idx = 0;
@@ -422,7 +422,7 @@ static void draw_middle_column(const int offset_x, const int width) {
 
   int y = 1;
   if (g_items_in_middle_dir == 0) {
-    clear_range(offset_x, width + 1, 1, tb_height() - 2);
+    clear_range(offset_x, width + 1, 1, tb_height() - 1);
     tb_print(offset_x + 1, y, COLOR_REVERSE, COLOR_DEFAULT, "empty");
     return;
   }
@@ -476,7 +476,7 @@ static void draw_middle_column(const int offset_x, const int width) {
 
     y++;
   }
-  clear_range(offset_x, width + 1, y, tb_height() - 2);
+  clear_range(offset_x, width + 1, y, tb_height() - 1);
 }
 
 // Rescan the right column's directory. Returns 0 on success, or the scandir errno on failure.
