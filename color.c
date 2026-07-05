@@ -3,6 +3,7 @@
 #include "global.h"
 #include <assert.h>
 #include <dirent.h>
+#include <string.h>
 #include <unistd.h>
 #ifndef TB_FAKE
 #define TB_IMPL
@@ -11,23 +12,59 @@
 
 typedef const uint16_t color_t;
 
-color_t COLOR_DEFAULT = TB_DEFAULT;
-color_t COLOR_REVERSE = TB_REVERSE; // using this in either fg/bg will switch bg and fg
-color_t COLOR_UNDERLINE = TB_UNDERLINE;
-color_t COLOR_LINENUMBER = TB_YELLOW;
-color_t COLOR_SELECT = TB_MAGENTA;
-color_t COLOR_YANK_COPY = TB_YELLOW;
-color_t COLOR_YANK_MOVE = TB_RED;
-color_t COLOR_PATH_USER_HOST = TB_GREEN | TB_BOLD;
-color_t COLOR_PATH_DIR = TB_BLUE | TB_BOLD;
-color_t COLOR_PATH_CURSOR = TB_WHITE | TB_BOLD;
-color_t COLOR_ERROR_BG = TB_RED;
-color_t COLOR_SUCCESS_FG = TB_GREEN;
-color_t COLOR_STATUS_PERM = TB_CYAN;
-color_t COLOR_FILE_DIR = TB_BLUE | TB_BOLD;
-color_t COLOR_FILE_LINK = TB_CYAN;
-color_t COLOR_FILE_NORMAL = TB_WHITE;
-color_t COLOR_FILE_EXEC = TB_GREEN | TB_BOLD;
+const color_t COLOR_DEFAULT = TB_DEFAULT;
+const color_t COLOR_REVERSE = TB_REVERSE; // using this in either fg/bg will switch bg and fg
+const color_t COLOR_UNDERLINE = TB_UNDERLINE;
+const color_t COLOR_LINENUMBER = TB_YELLOW;
+const color_t COLOR_SELECT = TB_MAGENTA;
+const color_t COLOR_YANK_COPY = TB_YELLOW;
+const color_t COLOR_YANK_MOVE = TB_RED;
+const color_t COLOR_PATH_USER_HOST = TB_GREEN | TB_BOLD;
+const color_t COLOR_PATH_DIR = TB_BLUE | TB_BOLD;
+const color_t COLOR_PATH_CURSOR = TB_WHITE | TB_BOLD;
+const color_t COLOR_ERROR_BG = TB_RED;
+const color_t COLOR_SUCCESS_FG = TB_GREEN;
+const color_t COLOR_STATUS_PERM = TB_CYAN;
+const color_t COLOR_FILE_DIR = TB_BLUE | TB_BOLD;
+const color_t COLOR_FILE_LINK = TB_CYAN;
+const color_t COLOR_FILE_NORMAL = TB_WHITE;
+const color_t COLOR_FILE_EXEC = TB_GREEN | TB_BOLD;
+const color_t COLOR_FILE_ARCHIVE = TB_RED | TB_BOLD;
+const color_t COLOR_FILE_IMAGE = TB_MAGENTA | TB_BOLD;
+const color_t COLOR_FILE_VIDEO = TB_MAGENTA | TB_BOLD;
+const color_t COLOR_FILE_AUDIO = TB_CYAN | TB_BOLD;
+
+// We are using a hardcoded list of extension colors instead of parsing LSCOLORS/LS_COLORS env vars
+// since this is faster and will be consistent between users and operating systems
+static const struct {
+  const char *ext;
+  color_t color;
+} EXT_COLORS[] = {
+    {"7z", COLOR_FILE_ARCHIVE},  {"bz2", COLOR_FILE_ARCHIVE},  {"gz", COLOR_FILE_ARCHIVE},  {"rar", COLOR_FILE_ARCHIVE},
+    {"tar", COLOR_FILE_ARCHIVE}, {"tbz2", COLOR_FILE_ARCHIVE}, {"tgz", COLOR_FILE_ARCHIVE}, {"xz", COLOR_FILE_ARCHIVE},
+    {"zip", COLOR_FILE_ARCHIVE}, {"zst", COLOR_FILE_ARCHIVE},
+
+    {"bmp", COLOR_FILE_IMAGE},   {"gif", COLOR_FILE_IMAGE},    {"jpg", COLOR_FILE_IMAGE},   {"jpeg", COLOR_FILE_IMAGE},
+    {"png", COLOR_FILE_IMAGE},   {"svg", COLOR_FILE_IMAGE},    {"webp", COLOR_FILE_IMAGE},
+
+    {"avi", COLOR_FILE_VIDEO},   {"flv", COLOR_FILE_VIDEO},    {"mkv", COLOR_FILE_VIDEO},   {"mov", COLOR_FILE_VIDEO},
+    {"mp4", COLOR_FILE_VIDEO},   {"webm", COLOR_FILE_VIDEO},   {"wmv", COLOR_FILE_VIDEO},
+
+    {"aac", COLOR_FILE_AUDIO},   {"flac", COLOR_FILE_AUDIO},   {"m4a", COLOR_FILE_AUDIO},   {"mp3", COLOR_FILE_AUDIO},
+    {"ogg", COLOR_FILE_AUDIO},   {"opus", COLOR_FILE_AUDIO},   {"wav", COLOR_FILE_AUDIO},   {"wma", COLOR_FILE_AUDIO},
+};
+
+static uint16_t color_file_ext(const char *path) {
+  const char *dot = strrchr(path, '.');
+  if (dot == NULL || dot == path)
+    return TB_DEFAULT;
+
+  for (size_t i = 0; i < sizeof(EXT_COLORS) / sizeof(EXT_COLORS[0]); i++) {
+    if (strcasecmp(dot + 1, EXT_COLORS[i].ext) == 0)
+      return EXT_COLORS[i].color;
+  }
+  return TB_DEFAULT;
+}
 
 uint16_t color_file(const unsigned char d_type, const char *path) {
   switch (d_type) {
@@ -36,6 +73,11 @@ uint16_t color_file(const unsigned char d_type, const char *path) {
   case DT_LNK:
     return COLOR_FILE_LINK;
   default:
+    if (OPT_COLOR_EXT && path != NULL) {
+      const uint16_t ec = color_file_ext(path);
+      if (ec != TB_DEFAULT)
+        return ec;
+    }
     return (OPT_COLOR_EXEC && path != NULL && access(path, X_OK) == 0) ? COLOR_FILE_EXEC : COLOR_FILE_NORMAL;
   }
 }

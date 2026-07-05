@@ -132,6 +132,9 @@ const unsigned int OPT_POLL_CLIPBOARD = 1;
 // Has a slight performance impact since access() is called for every displayed file
 const unsigned int OPT_COLOR_EXEC = 1;
 
+// Color files by extension. Uses a hardcoded list and disabling this avoid iteration over it for every file
+const unsigned int OPT_COLOR_EXT = 1;
+
 // Enable mouse support: click to select files, scroll wheel to navigate, right-click to go back
 const unsigned int OPT_MOUSE = 0;
 

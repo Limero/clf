@@ -253,6 +253,33 @@ static void test_ansi_extended_with_bold(void) {
   assert_int(s.fg, ==, TB_UNDERLINE);
 }
 
+static void test_color_file_ext(void) {
+  char *path;
+
+  path = test_create_file("color", "archive.ZIP");
+  assert_int(color_file(DT_REG, path), ==, COLOR_FILE_ARCHIVE);
+
+  path = test_create_file("color", "archive.zip");
+  assert_int(color_file(DT_REG, path), ==, COLOR_FILE_ARCHIVE);
+
+  path = test_create_file("color", "image.jpg");
+  assert_int(color_file(DT_REG, path), ==, COLOR_FILE_IMAGE);
+
+  path = test_create_file("color", "video.mp4");
+  assert_int(color_file(DT_REG, path), ==, COLOR_FILE_VIDEO);
+
+  path = test_create_file("color", "audio.mp3");
+  assert_int(color_file(DT_REG, path), ==, COLOR_FILE_AUDIO);
+
+  path = test_create_file("color", "unknown.xyz");
+  assert_int(color_file(DT_REG, path), ==, COLOR_FILE_NORMAL);
+
+  path = test_create_file("color", "noext");
+  assert_int(color_file(DT_REG, path), ==, COLOR_FILE_NORMAL);
+
+  test_cleanup_files("color");
+}
+
 static void test_color_file(void) {
   // directory
   assert_int(color_file(DT_DIR, NULL), ==, COLOR_FILE_DIR);
@@ -624,6 +651,7 @@ Test color_tests[] = {
     {"/ansi/non_sgr_skipped", test_ansi_non_sgr_skipped},
     {"/ansi/reset_preserves_extended", test_ansi_reset_preserves_extended_color},
     {"/ansi/extended_with_bold", test_ansi_extended_with_bold},
+    {"/color_file_ext", test_color_file_ext},
     {"/color_file", test_color_file},
     {"/utf8_cell_count", test_utf8_cell_count},
     {"/ansi/not_a_csi", test_ansi_csi_not_a_csi},
