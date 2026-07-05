@@ -1,5 +1,6 @@
-#include "../command.c"
 #include "test.c"
+
+#include "../command.c"
 
 static void test_command_mode_enter(void) {
   g_msg[0] = 'x';
@@ -196,11 +197,34 @@ static void test_command_history_next(void) {
   }
 }
 
+static void test_command_history_disabled(void) {
+  const unsigned int saved = OPT_CMD_HISTORY;
+  OPT_CMD_HISTORY = 0;
+
+  command_history.count = 0;
+  command_history.cursor = 0;
+
+  strlcpy(g_current_command.chars, "test", sizeof g_current_command.chars);
+  g_current_command.len = 4;
+  g_current_command.cursor = 4;
+  command_history_add();
+  assert_int(command_history.count, ==, 0);
+
+  command_history_prev();
+  assert_string_equal(g_current_command.chars, "test");
+
+  command_history_next();
+  assert_string_equal(g_current_command.chars, "test");
+
+  OPT_CMD_HISTORY = saved;
+}
+
 Test command_tests[] = {
     {"/mode_enter", test_command_mode_enter},
     {"/history_add", test_command_history_add},
     {"/history_prev", test_command_history_prev},
     {"/history_next", test_command_history_next},
+    {"/history_disabled", test_command_history_disabled},
     {"/string_insert_at", test_string_insert_at},
     {"/string_remove_at", test_string_remove_at},
     {NULL, NULL},

@@ -529,6 +529,76 @@ static void test_nav_move_functions(void) {
   g_namelist_middle = NULL;
 }
 
+static void test_cursor_history_disabled(void) {
+  const unsigned int saved = OPT_CURSOR_HISTORY;
+  OPT_CURSOR_HISTORY = 0;
+
+  g_cursor_history_count = 0;
+
+  nav_cursor_history_push(5);
+  assert_int(g_cursor_history_count, ==, 0);
+
+  assert_int(nav_cursor_history_pop(), ==, 0);
+  assert_int(g_cursor_history_count, ==, 0);
+
+  OPT_CURSOR_HISTORY = saved;
+}
+
+static void test_nav_move_up_no_wrap(void) {
+  const unsigned int saved = OPT_WRAP_SCROLL;
+  OPT_WRAP_SCROLL = 0;
+
+  g_cursor.idx = 0;
+  g_items_in_middle_dir = 5;
+  g_update.dir_right = false;
+  nav_move_up(1);
+  assert_int(g_cursor.idx, ==, 0);
+
+  OPT_WRAP_SCROLL = saved;
+}
+
+static void test_nav_move_down_no_wrap(void) {
+  const unsigned int saved = OPT_WRAP_SCROLL;
+  OPT_WRAP_SCROLL = 0;
+
+  g_cursor.idx = 4;
+  g_items_in_middle_dir = 5;
+  g_update.dir_right = false;
+  nav_move_down(1);
+  assert_int(g_cursor.idx, ==, 4);
+
+  OPT_WRAP_SCROLL = saved;
+}
+
+static void test_nav_multi_select_disabled(void) {
+  const char *c = __func__;
+  test_create_dir(c, "msfiles");
+  test_create_file(c, "msfiles/a");
+  test_create_file(c, "msfiles/b");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/msfiles", c);
+  g_selected_count = 0;
+  g_cursor.name[0] = '\0';
+  g_cursor.idx = 0;
+  g_right_column_idx = 0;
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  const unsigned int saved = OPT_MULTISELECT;
+  OPT_MULTISELECT = 0;
+
+  assert_int(nav_multi_select(0), ==, 0);
+  assert_int(g_selected_count, ==, 0);
+
+  OPT_MULTISELECT = saved;
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+}
+
 static void test_nav_move_page_functions(void) {
   tb_fake_set_size(80, 24);
   tb_fake_reset();
@@ -1586,22 +1656,106 @@ static void test_nav_handle_event_mouse(void) {
   }
 }
 
+static void test_nav_handle_event_command_incsearch(void) {
+  const unsigned int saved = OPT_INCSEARCH;
+  OPT_INCSEARCH = 1;
+
+  const char *c = __func__;
+  test_create_dir(c, "files");
+  test_create_file(c, "files/apple");
+  test_create_file(c, "files/banana");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/files", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  g_search_idx_before = 0;
+  g_current_mode = MODE_COMMAND;
+  g_current_command.chars[0] = '\0';
+  g_current_command.len = 0;
+  g_current_command.cursor = 0;
+
+  struct tb_event ev = {0};
+  ev.ch = 'a';
+  g_update.dir_right = false;
+  nav_handle_event_command(&ev);
+
+  assert_string_equal(g_namelist_middle[g_cursor.idx]->d_name, "apple");
+  assert(g_update.dir_right);
+
+  OPT_INCSEARCH = saved;
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+}
+
+static void test_nav_handle_event_command_not_incsearch(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  const char *c = __func__;
+  test_create_dir(c, "files");
+  test_create_file(c, "files/apple");
+  test_create_file(c, "files/banana");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/files", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  g_search_idx_before = 0;
+  g_current_mode = MODE_COMMAND;
+  g_current_command.cursor = 0;
+  strlcpy(g_current_command.chars, "app", sizeof g_current_command.chars);
+  g_current_command.len = 3;
+
+  const unsigned int saved = OPT_INCSEARCH;
+  OPT_INCSEARCH = 0;
+
+  struct tb_event ev = {0};
+  ev.key = TB_KEY_ENTER;
+  nav_handle_event_command(&ev);
+
+  assert_string_equal(g_namelist_middle[g_cursor.idx]->d_name, "apple");
+  assert_int(g_current_mode, ==, MODE_NORMAL);
+
+  OPT_INCSEARCH = saved;
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
 Test nav_tests[] = {
     {"/locate_forward", test_locate_forward},
     {"/locate_backward", test_locate_backward},
     {"/cursor_history_multi_back", test_cursor_history_multi_back},
     {"/cursor_history_clear_on_move", test_cursor_history_clear_on_move},
+    {"/cursor_history_disabled", test_cursor_history_disabled},
     {"/reload_dir_right/restores_cursor_by_name_same_dir", test_reload_dir_right_restores_cursor_by_name_same_dir},
     {"/reload_dir_right/no_name_reuse_across_dirs", test_reload_dir_right_no_name_reuse_across_dirs},
     {"/handle_input_key", test_nav_handle_input_key},
     {"/move_functions", test_nav_move_functions},
     {"/move_page_functions", test_nav_move_page_functions},
+    {"/move_up_no_wrap", test_nav_move_up_no_wrap},
+    {"/move_down_no_wrap", test_nav_move_down_no_wrap},
     {"/handle_event_normal", test_nav_handle_event_normal},
     {"/handle_event", test_nav_handle_event},
     {"/dir_back_root", test_nav_dir_back_root},
     {"/search_next_prev", test_nav_search_next_prev},
     {"/cd_prev", test_nav_cd_prev},
     {"/multi_select", test_nav_multi_select},
+    {"/multi_select_disabled", test_nav_multi_select_disabled},
     {"/get_confirmation", test_nav_get_confirmation},
     {"/get_prompt_char", test_nav_get_prompt_char},
     {"/find", test_nav_find},
@@ -1609,6 +1763,8 @@ Test nav_tests[] = {
     {"/execute_cmd", test_nav_execute_cmd},
     {"/handle_event_char_normal", test_nav_handle_event_char_normal},
     {"/handle_event_command", test_nav_handle_event_command},
+    {"/handle_event_command_incsearch", test_nav_handle_event_command_incsearch},
+    {"/handle_event_command_not_incsearch", test_nav_handle_event_command_not_incsearch},
     {"/handle_event_normal_more", test_nav_handle_event_normal_more},
     {"/handle_event_more", test_nav_handle_event_more},
     {"/yank", test_nav_yank},

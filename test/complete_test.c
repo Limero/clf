@@ -558,6 +558,31 @@ static void test_complete_cache_basic(void) {
   assert_int(g_cache_cmd_count, >, 0);
 }
 
+static void test_complete_cmp_case_sensitive(void) {
+  const unsigned int saved = OPT_IGNORE_CASE;
+  OPT_IGNORE_CASE = 0;
+
+  assert_int(complete_cmp("a", "A"), >, 0);
+  assert_int(complete_cmp("A", "a"), <, 0);
+  assert_int(complete_cmp("a", "b"), <, 0);
+  assert_int(complete_cmp("foo", "foo"), ==, 0);
+
+  OPT_IGNORE_CASE = saved;
+}
+
+static void test_complete_cache_no_full_shell(void) {
+  const unsigned int saved = OPT_FULL_SHELL;
+  OPT_FULL_SHELL = 0;
+
+  g_cache_ready = false;
+  g_cache_cmd_count = 0;
+  complete_cache();
+  assert(g_cache_ready);
+  assert(g_cache_cmd_count > 0);
+
+  OPT_FULL_SHELL = saved;
+}
+
 Test complete_tests[] = {
     {"/word_extraction", test_word_extraction},
     {"/command_matching", test_command_matching},
@@ -579,5 +604,7 @@ Test complete_tests[] = {
     {"/shift_tab", test_complete_shift_tab},
     {"/generate_paths_dot_dir", test_complete_generate_paths_dot_dir},
     {"/complete_cache", test_complete_cache_basic},
+    {"/complete_cache_no_full_shell", test_complete_cache_no_full_shell},
+    {"/cmp_case_sensitive", test_complete_cmp_case_sensitive},
     {NULL, NULL},
 };

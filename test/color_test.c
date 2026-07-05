@@ -304,6 +304,24 @@ static void test_color_file(void) {
   test_cleanup_files("color");
 }
 
+static void test_color_file_disabled(void) {
+  const unsigned int saved_ext = OPT_COLOR_EXT;
+  const unsigned int saved_exec = OPT_COLOR_EXEC;
+  OPT_COLOR_EXT = 0;
+  OPT_COLOR_EXEC = 0;
+
+  char *path = test_create_file(__func__, "test.zip");
+  assert_int(color_file(DT_REG, path), ==, COLOR_FILE_NORMAL);
+
+  assert_int(chmod(path, 0755), ==, 0);
+  assert_int(color_file(DT_UNKNOWN, path), ==, COLOR_FILE_NORMAL);
+
+  OPT_COLOR_EXT = saved_ext;
+  OPT_COLOR_EXEC = saved_exec;
+
+  test_cleanup_files(__func__);
+}
+
 static void test_utf8_cell_count(void) {
   // empty
   assert_int(utf8_cell_count("", 0), ==, 0);
@@ -653,6 +671,7 @@ Test color_tests[] = {
     {"/ansi/extended_with_bold", test_ansi_extended_with_bold},
     {"/color_file_ext", test_color_file_ext},
     {"/color_file", test_color_file},
+    {"/color_file_disabled", test_color_file_disabled},
     {"/utf8_cell_count", test_utf8_cell_count},
     {"/ansi/not_a_csi", test_ansi_csi_not_a_csi},
     {"/ansi/null_term", test_ansi_csi_null_term},

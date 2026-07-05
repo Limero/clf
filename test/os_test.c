@@ -199,10 +199,23 @@ static void test_is_tui_output(void) {
   assert(is_tui_output("\033[31mred\033[0m") == false);
 }
 
+static void test_popen_full_shell_no_shell(void) {
+  const unsigned int saved = OPT_FULL_SHELL;
+  OPT_FULL_SHELL = 0;
+
+  char buf[128];
+  int r = os_popen_full_shell("echo neat; exit 0", buf, sizeof buf, NULL, 0);
+  assert_int(r, ==, 0);
+  assert_string_equal(buf, "neat");
+
+  OPT_FULL_SHELL = saved;
+}
+
 Test os_tests[] = {
     {"/exec_output", test_os_exec_output},
     {"/shell_quote", test_shell_quote},
     {"/popen_full_shell_basic", test_os_popen_full_shell_basic},
+    {"/popen_full_shell_no_shell", test_popen_full_shell_no_shell},
     {"/popen_full_shell_signal_handlers", test_os_popen_full_shell_signal_handlers},
     {"/popen_full_shell_chdir", test_os_popen_full_shell_chdir},
     {"/popen_full_shell_ansi_preserved", test_os_popen_full_shell_ansi_preserved},

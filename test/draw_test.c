@@ -319,9 +319,83 @@ static void test_search_name_matches(void) {
   assert(search_name_matches("myfoo"));
   assert(!search_name_matches("bar"));
 
-  // empty needle matches everything
+  // empty pattern: always matches
   g_current_command.chars[0] = '\0';
   assert(search_name_matches("anything"));
+}
+
+static void test_search_name_matches_case_sensitive(void) {
+  const unsigned int saved = OPT_IGNORE_CASE;
+  OPT_IGNORE_CASE = 0;
+
+  strlcpy(g_current_command.chars, "foo", sizeof g_current_command.chars);
+  assert(!search_name_matches("FooBar"));
+  assert(search_name_matches("myfoo"));
+  assert(search_name_matches("foo"));
+  assert(!search_name_matches("bar"));
+
+  g_current_command.chars[0] = '\0';
+  assert(search_name_matches("anything"));
+
+  OPT_IGNORE_CASE = saved;
+}
+
+static void test_set_cursor_idx_to_search_no_wrap_forward(void) {
+  const unsigned int saved = OPT_WRAP_SCAN;
+  OPT_WRAP_SCAN = 0;
+
+  const char *c = __func__;
+  test_create_dir(c, "dir");
+  test_create_file(c, "dir/alpha");
+  test_create_file(c, "dir/bravo");
+  test_create_file(c, "dir/charlie");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/dir", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  strlcpy(g_current_command.chars, "a", sizeof g_current_command.chars);
+  g_cursor.idx = 99;
+  set_cursor_idx_to_search(true, 3);
+  assert_int(g_cursor.idx, ==, 99);
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+
+  OPT_WRAP_SCAN = saved;
+}
+
+static void test_set_cursor_idx_to_search_no_wrap_backward(void) {
+  const unsigned int saved = OPT_WRAP_SCAN;
+  OPT_WRAP_SCAN = 0;
+
+  const char *c = __func__;
+  test_create_dir(c, "dir2");
+  test_create_file(c, "dir2/alpha");
+  test_create_file(c, "dir2/bravo");
+  test_create_file(c, "dir2/charlie");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/dir2", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  strlcpy(g_current_command.chars, "c", sizeof g_current_command.chars);
+  g_cursor.idx = 99;
+  set_cursor_idx_to_search(false, 0);
+  assert_int(g_cursor.idx, ==, 99);
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+
+  OPT_WRAP_SCAN = saved;
 }
 
 static void test_strcasestr_impl(void) {
@@ -385,6 +459,34 @@ static void test_filter_dir(void) {
   assert(found_hidden);
 
   test_cleanup_files(c);
+}
+
+static void test_draw_status_command_with_completion(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_current_command.chars, "ec", sizeof g_current_command.chars);
+  g_current_command.len = 2;
+  g_current_command.cursor = 2;
+  g_search_idx_before = -1;
+
+  g_completing = true;
+  g_match_count = 3;
+  g_match_idx = 1;
+
+  draw_status_command();
+
+  assert_int(tb_fake_get_cell(3, 23).ch, ==, ' ');
+  assert_int(tb_fake_get_cell(4, 23).ch, ==, '[');
+  assert_int(tb_fake_get_cell(5, 23).ch, ==, '2');
+
+  g_completing = false;
+  g_match_count = 0;
+  g_match_idx = -1;
+
+  tb_shutdown();
+  tb_fake_reset();
 }
 
 static void test_draw_status_command(void) {
@@ -509,6 +611,29 @@ static void test_exec_check_path(void) {
   // buf too small: returns NULL
   r = exec_check_path(buf, 5, "/tmp", "file");
   assert(r == NULL);
+}
+
+static void test_exec_check_path_disabled(void) {
+  const unsigned int saved = OPT_COLOR_EXEC;
+  OPT_COLOR_EXEC = 0;
+
+  char buf[PATH_MAX];
+  const char *r = exec_check_path(buf, sizeof buf, "/tmp", "file");
+  assert(r == NULL);
+
+  OPT_COLOR_EXEC = saved;
+}
+
+static void test_is_selected_in_dir_disabled(void) {
+  const unsigned int saved = OPT_MULTISELECT;
+  OPT_MULTISELECT = 0;
+
+  g_selected_count = 1;
+  strlcpy(g_selected_paths[0], "/tmp/sel/file", sizeof g_selected_paths[0]);
+
+  assert(!is_selected_in_dir("/tmp/sel", "file"));
+
+  OPT_MULTISELECT = saved;
 }
 
 static void test_mouse_left_column_idx(void) {
@@ -812,6 +937,54 @@ static void test_set_cursor_idx_to_search(void) {
   }
 }
 
+static void test_cursor_snapshot_dir_disabled(void) {
+  const unsigned int saved = OPT_CURSOR_TO_NEW_FILE;
+  OPT_CURSOR_TO_NEW_FILE = 0;
+
+  assert(g_namelist_snapshot == NULL);
+  cursor_snapshot_dir();
+  assert(g_namelist_snapshot == NULL);
+
+  OPT_CURSOR_TO_NEW_FILE = saved;
+}
+
+static void test_cursor_jump_to_new_disabled(void) {
+  const unsigned int saved = OPT_CURSOR_TO_NEW_FILE;
+  OPT_CURSOR_TO_NEW_FILE = 0;
+
+  g_cursor.idx = 42;
+  cursor_jump_to_new();
+  assert_int(g_cursor.idx, ==, 42);
+
+  OPT_CURSOR_TO_NEW_FILE = saved;
+}
+
+static void test_reload_dir_middle_no_mtim(void) {
+  const unsigned int saved = OPT_POLL_DIR_CHANGES_MTIME;
+  OPT_POLL_DIR_CHANGES_MTIME = 0;
+
+  const char *c = __func__;
+  test_create_dir(c, "dir");
+  test_create_file(c, "dir/a");
+  test_create_file(c, "dir/b");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/dir", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  g_last_mtim_middle = (struct timespec){1, 2};
+  reload_dir_middle();
+  assert_int(g_last_mtim_middle.tv_sec, ==, 1);
+  assert_int(g_last_mtim_middle.tv_nsec, ==, 2);
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+
+  OPT_POLL_DIR_CHANGES_MTIME = saved;
+}
+
 Test draw_tests[] = {
     {"/count_msg_lines", test_count_msg_lines},
     {"/ansi_find_seg_end", test_ansi_find_seg_end},
@@ -827,15 +1000,24 @@ Test draw_tests[] = {
     {"/is_yanked_entry", test_is_yanked_entry},
     {"/is_selected_in_dir", test_is_selected_in_dir},
     {"/search_name_matches", test_search_name_matches},
+    {"/search_name_matches_case_sensitive", test_search_name_matches_case_sensitive},
+    {"/set_cursor_idx_to_search_no_wrap_forward", test_set_cursor_idx_to_search_no_wrap_forward},
+    {"/set_cursor_idx_to_search_no_wrap_backward", test_set_cursor_idx_to_search_no_wrap_backward},
     {"/strcasestr_impl", test_strcasestr_impl},
     {"/filter_dir", test_filter_dir},
     {"/draw_status_command", test_draw_status_command},
+    {"/draw_status_command_with_completion", test_draw_status_command_with_completion},
     {"/draw_status_prompt", test_draw_status_prompt},
     {"/draw_status_running_command", test_draw_status_running_command},
     {"/draw_status_confirmation", test_draw_status_confirmation},
     {"/compare_dirs_first", test_compare_dirs_first},
     {"/selected_index", test_selected_index},
+    {"/cursor_snapshot_dir_disabled", test_cursor_snapshot_dir_disabled},
+    {"/cursor_jump_to_new_disabled", test_cursor_jump_to_new_disabled},
+    {"/reload_dir_middle_no_mtim", test_reload_dir_middle_no_mtim},
     {"/exec_check_path", test_exec_check_path},
+    {"/exec_check_path_disabled", test_exec_check_path_disabled},
+    {"/is_selected_in_dir_disabled", test_is_selected_in_dir_disabled},
     {"/mouse_left_column_idx", test_mouse_left_column_idx},
     {"/mouse_middle_column_idx", test_mouse_middle_column_idx},
     {"/mouse_right_column_idx", test_mouse_right_column_idx},
