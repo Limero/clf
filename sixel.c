@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 static bool g_sixel_active = false;
+static unsigned int g_sixel_idle_max = 40;
 
 // Returns: 0 = process ch normally, 1 = skip (ESC consumed), 2 = sixel detected
 static int sixel_try_parse_char(bool *esc_waiting, const unsigned char ch, const unsigned char *tail,
@@ -102,7 +103,7 @@ static bool sixel_display(const int pipefd, char **data, const size_t initial_le
       }
     } else if (rp == 0) {
       idle_count++;
-      if (idle_count >= 40)
+      if ((unsigned int)idle_count >= g_sixel_idle_max)
         break;
     } else {
       break;

@@ -165,6 +165,104 @@ static void test_sixel_clear_active(void) {
   }
 }
 
+static void test_sixel_display_growth(void) {
+  // Trigger buffer growth by writing enough data through a pipe from a child process
+  int pipefd[2];
+  assert_int(pipe(pipefd), ==, 0);
+
+  const size_t extra = BUF_SIZE * 16 + 4096;
+
+  pid_t pid = fork();
+  if (pid == 0) {
+    // Child: write extra bytes, then exit (closing write end)
+    close(pipefd[0]);
+    char *big = calloc(extra, 1);
+    assert(big != NULL);
+    memset(big, 'x', extra);
+    memcpy(big + extra - 2, "\033\\", 2);
+    write(pipefd[1], big, extra);
+    free(big);
+    close(pipefd[1]);
+    _exit(0);
+  }
+  assert(pid > 0);
+  close(pipefd[1]);
+
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  g_preview_generation = 42;
+  g_msg_line_count = 1;
+  g_sixel_active = false;
+
+  char *sixel_data = malloc(256);
+  memcpy(sixel_data, "\033Pq\"1;1;80;24#0!5~", 19);
+  const size_t initial_len = 19;
+  char read_buf[4096];
+
+  const bool result = sixel_display(pipefd[0], &sixel_data, initial_len, read_buf, sizeof read_buf, 42, 0, 30);
+  assert_int(result, ==, false);
+  assert_int(g_sixel_active, ==, true);
+
+  close(pipefd[0]);
+  free(sixel_data);
+  tb_shutdown();
+  tb_fake_reset();
+
+  int status;
+  waitpid(pid, &status, 0);
+}
+
+static void test_sixel_display_idle_timeout(void) {
+  const unsigned int saved = g_sixel_idle_max;
+  g_sixel_idle_max = 1;
+
+  // Pipe with no data: poll times out 1 time (idle_count >= g_sixel_idle_max), then breaks
+  int pipefd[2];
+  assert_int(pipe(pipefd), ==, 0);
+
+  int wrpipe[2];
+  assert_int(pipe(wrpipe), ==, 0);
+  const int saved_wfd = global.wfd;
+  global.wfd = wrpipe[1];
+
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  g_preview_generation = 42;
+  g_msg_line_count = 1;
+  g_sixel_active = false;
+
+  char *sixel_data = malloc(256);
+  memcpy(sixel_data, "\033Pq\"1;1;80;24#0!5~", 19);
+  const size_t initial_len = 19;
+  char read_buf[4096];
+
+  // This should wait ~50ms (1 * 50ms poll timeout)
+  const bool result = sixel_display(pipefd[0], &sixel_data, initial_len, read_buf, sizeof read_buf, 42, 0, 30);
+  assert_int(result, ==, false);
+  assert_int(g_sixel_active, ==, true);
+
+  close(wrpipe[1]);
+  // Drain the write pipe
+  char drain[4096];
+  while (read(wrpipe[0], drain, sizeof drain) > 0)
+    ;
+  close(wrpipe[0]);
+  global.wfd = saved_wfd;
+
+  close(pipefd[0]);
+  close(pipefd[1]);
+  free(sixel_data);
+
+  g_sixel_idle_max = saved;
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
 static void test_sixel_display(void) {
   // Stale on entry: generation mismatch, returns true without display
   {
@@ -294,5 +392,7 @@ Test sixel_tests[] = {
     {"/try_parse_char", test_sixel_try_parse_char},
     {"/clear_active", test_sixel_clear_active},
     {"/display", test_sixel_display},
+    {"/display_growth", test_sixel_display_growth},
+    {"/display_idle_timeout", test_sixel_display_idle_timeout},
     {NULL, NULL},
 };

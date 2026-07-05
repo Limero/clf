@@ -570,6 +570,109 @@ static void test_complete_cmp_case_sensitive(void) {
   OPT_IGNORE_CASE = saved;
 }
 
+static void test_escape_path_small_buffer(void) {
+  char dst[2];
+  dst[0] = 'X';
+  dst[1] = '\0';
+  // dst_size is 2, first char is space, needs dst_size >= 3 to escape -> breaks
+  escape_path(" ", dst, 2);
+  assert_int(dst[0], ==, '\0');
+}
+
+static void test_complete_shell_name_no_shell(void) {
+  const char *saved = getenv("SHELL");
+  unsetenv("SHELL");
+  const char *name = complete_shell_name();
+  assert_string_equal(name, "sh");
+  if (saved)
+    setenv("SHELL", saved, 1);
+}
+
+static void test_complete_generate_paths_root_dir(void) {
+  // prefix with "/" at position 0 makes dir_len == 0
+  g_match_count = 0;
+  complete_generate_paths("/", false);
+  // doesn't crash, may or may not find matches
+}
+
+static void test_complete_generate_paths_bad_dir(void) {
+  // scandir on nonexistent dir returns -1
+  g_match_count = 0;
+  complete_generate_paths("/nonexistent_dir_xyzzy/match", false);
+  assert_int(g_match_count, ==, 0);
+}
+
+static void test_complete_generate_rmdir(void) {
+  const char *c = __func__;
+  const char *dir = test_create_dir(c, "");
+  test_create_dir(c, "sub1");
+  test_create_dir(c, "sub2");
+  test_create_file(c, "file1");
+
+  char prev[PATH_MAX];
+  assert(getcwd(prev, sizeof prev));
+  assert_int(chdir(dir), ==, 0);
+
+  strlcpy(g_current_command.chars, "rmdir ", sizeof g_current_command.chars);
+  g_match_count = 0;
+  // is_first=false, command starts with "rmdir " -> dirs_only=true
+  complete_generate("", false);
+  assert_int(g_match_count, ==, 2);
+
+  assert_int(chdir(prev), ==, 0);
+  test_cleanup_files(c);
+}
+
+static void test_complete_generate_paths_symlink_dir(void) {
+  const char *c = __func__;
+  const char *dir = test_create_dir(c, "");
+  test_create_dir(c, "realdir");
+  test_create_file(c, "realfile");
+
+  char linkpath[500];
+  snprintf(linkpath, sizeof linkpath, "%s/linktodir", dir);
+  assert_int(symlink("realdir", linkpath), ==, 0);
+
+  char prev[PATH_MAX];
+  assert(getcwd(prev, sizeof prev));
+  assert_int(chdir(dir), ==, 0);
+
+  // dirs_only=true, symlink to dir should be included via stat path
+  g_match_count = 0;
+  complete_generate_paths("", true);
+  assert_int(g_match_count, >, 0);
+
+  // Verify the symlink was found
+  bool found_link = false;
+  for (int i = 0; i < g_match_count; i++) {
+    if (strstr(g_matches[i], "linktodir"))
+      found_link = true;
+  }
+  assert(found_link);
+
+  assert_int(chdir(prev), ==, 0);
+  test_cleanup_files(c);
+}
+
+static void test_complete_apply_overflow(void) {
+  // Command: "cat " followed by BUF_SIZE-5 chars of 'x' (total len = BUF_SIZE-2)
+  // Cursor at 3 (space after "cat"), word bounds at 0 and 3
+  // Replacing "cat" (3 chars) with "abcdef" (6 chars) makes new_total > BUF_SIZE
+  memset(g_current_command.chars, 'x', BUF_SIZE - 2);
+  g_current_command.chars[BUF_SIZE - 2] = '\0';
+  memcpy(g_current_command.chars, "cat ", 4);
+  g_current_command.len = BUF_SIZE - 2;
+  g_current_command.cursor = 3;
+
+  const int saved_len = g_current_command.len;
+  complete_apply("abcdef");
+  // Buffer unchanged because new_total >= sizeof(g_current_command.chars)
+  assert_int(g_current_command.len, ==, saved_len);
+  g_current_command.chars[0] = '\0';
+  g_current_command.len = 0;
+  g_current_command.cursor = 0;
+}
+
 static void test_complete_cache_no_full_shell(void) {
   const unsigned int saved = OPT_FULL_SHELL;
   OPT_FULL_SHELL = 0;
@@ -606,5 +709,12 @@ Test complete_tests[] = {
     {"/complete_cache", test_complete_cache_basic},
     {"/complete_cache_no_full_shell", test_complete_cache_no_full_shell},
     {"/cmp_case_sensitive", test_complete_cmp_case_sensitive},
+    {"/escape_path_small_buffer", test_escape_path_small_buffer},
+    {"/shell_name_no_shell", test_complete_shell_name_no_shell},
+    {"/generate_paths_root_dir", test_complete_generate_paths_root_dir},
+    {"/generate_paths_bad_dir", test_complete_generate_paths_bad_dir},
+    {"/generate_rmdir", test_complete_generate_rmdir},
+    {"/generate_paths_symlink_dir", test_complete_generate_paths_symlink_dir},
+    {"/apply_overflow", test_complete_apply_overflow},
     {NULL, NULL},
 };

@@ -436,6 +436,51 @@ static void test_copy_read_clipboard_empty(void) {
   unlink(CLIPBOARD_FILE);
 }
 
+static void test_copy_yank_open_error(void) {
+  const char *c = __func__;
+  char *f = test_create_file(c, "file");
+
+  // Replace clipboard with a directory -> open(O_WRONLY) fails with EISDIR
+  unlink(CLIPBOARD_FILE);
+  assert_int(mkdir(CLIPBOARD_FILE, 0700), ==, 0);
+
+  copy_yank((const char *[]){f}, 1, false);
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+  test_assert_string_contains(g_msg, "open");
+
+  rmdir(CLIPBOARD_FILE);
+  test_cleanup_files(c);
+}
+
+static void test_copy_yank_write_error(void) {
+  const char *c = __func__;
+  char *f = test_create_file(c, "file");
+
+  // Symlink clipboard to /dev/full -> open succeeds, write fails with ENOSPC
+  unlink(CLIPBOARD_FILE);
+  assert_int(symlink("/dev/full", CLIPBOARD_FILE), ==, 0);
+
+  copy_yank((const char *[]){f}, 1, false);
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+
+  unlink(CLIPBOARD_FILE);
+  test_cleanup_files(c);
+}
+
+static void test_copy_paste_open_error(void) {
+  // Create clipboard file with no permissions -> open(O_RDONLY) fails with EACCES
+  unlink(CLIPBOARD_FILE);
+  const int fd = creat(CLIPBOARD_FILE, 0000);
+  assert_int(fd, !=, -1);
+  close(fd);
+
+  assert(!copy_paste("/tmp"));
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+  test_assert_string_contains(g_msg, "open");
+
+  unlink(CLIPBOARD_FILE);
+}
+
 Test copy_tests[] = {
     {"/copy_file", test_copy_file},
     {"/copy_directory", test_copy_directory},
@@ -465,5 +510,8 @@ Test copy_tests[] = {
     {"/read_clipboard", test_copy_read_clipboard},
     {"/read_clipboard_no_file", test_copy_read_clipboard_no_file},
     {"/read_clipboard_empty", test_copy_read_clipboard_empty},
+    {"/yank_open_error", test_copy_yank_open_error},
+    {"/yank_write_error", test_copy_yank_write_error},
+    {"/paste_open_error", test_copy_paste_open_error},
     {NULL, NULL},
 };

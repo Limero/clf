@@ -959,6 +959,38 @@ static void test_cursor_jump_to_new_disabled(void) {
   OPT_CURSOR_TO_NEW_FILE = saved;
 }
 
+static void test_draw_path_root(void) {
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_cwd, "/", sizeof g_cwd);
+  g_hostname = "host";
+  g_hostname_len = 4;
+  g_username = "user";
+  g_username_len = 4;
+  strlcpy(g_cursor.name, "rootfile", sizeof g_cursor.name);
+  draw_path();
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
+static void test_reload_dir_middle_scandir_error(void) {
+  const char *c = __func__;
+  test_create_dir(c, "");
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s", c);
+  test_cleanup_files(c);
+
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  assert(g_namelist_middle == NULL);
+  assert_int(g_items_in_middle_dir, ==, 0);
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+}
+
 static void test_reload_dir_middle_no_mtim(void) {
   const unsigned int saved = OPT_POLL_DIR_CHANGES_MTIME;
   OPT_POLL_DIR_CHANGES_MTIME = 0;
@@ -1014,6 +1046,8 @@ Test draw_tests[] = {
     {"/selected_index", test_selected_index},
     {"/cursor_snapshot_dir_disabled", test_cursor_snapshot_dir_disabled},
     {"/cursor_jump_to_new_disabled", test_cursor_jump_to_new_disabled},
+    {"/draw_path_root", test_draw_path_root},
+    {"/reload_dir_middle_scandir_error", test_reload_dir_middle_scandir_error},
     {"/reload_dir_middle_no_mtim", test_reload_dir_middle_no_mtim},
     {"/exec_check_path", test_exec_check_path},
     {"/exec_check_path_disabled", test_exec_check_path_disabled},

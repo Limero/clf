@@ -1736,6 +1736,189 @@ static void test_nav_handle_event_command_not_incsearch(void) {
   tb_fake_reset();
 }
 
+static void test_nav_down_wrapper(void) {
+  // nav_down with repeat=0 uses default 1
+  g_items_in_middle_dir = 10;
+  g_cursor.idx = 3;
+  assert_int(nav_down(0), ==, 0);
+  assert_int(g_cursor.idx, ==, 4);
+
+  // nav_down with explicit repeat
+  assert_int(nav_down(2), ==, 0);
+  assert_int(g_cursor.idx, ==, 6);
+}
+
+static void test_nav_left_wrapper(void) {
+  // nav_left calls nav_dir_back
+  const char *c = __func__;
+  test_create_dir(c, "sub");
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/sub", c);
+  char saved_prev[PATH_MAX] = "";
+  strlcpy(saved_prev, g_prev_cwd, sizeof saved_prev);
+  strlcpy(g_prev_cwd, g_cwd, sizeof g_prev_cwd);
+  assert_int(nav_left(0), ==, 0);
+  strlcpy(g_prev_cwd, saved_prev, sizeof g_prev_cwd);
+  test_cleanup_files(c);
+}
+
+static void test_nav_right_wrapper(void) {
+  // nav_right calls nav_dir_enter
+  const char *c = __func__;
+  test_create_dir(c, "sub");
+  g_namelist_middle = NULL;
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s", c);
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+  g_cursor.idx = 0;
+
+  // nav_right on a directory entry
+  assert_int(nav_right(0), ==, 0);
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+}
+
+static void test_nav_search_next_active(void) {
+  const char *c = __func__;
+  test_create_file(c, "afile");
+  test_create_file(c, "bfile");
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s", c);
+  g_namelist_middle = NULL;
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+  g_cursor.idx = 0;
+  g_search_idx_before = 0;
+  assert_int(nav_search_next(0), ==, 0);
+  assert(g_update.dir_right);
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+}
+
+static void test_nav_search_prev_active(void) {
+  const char *c = __func__;
+  test_create_file(c, "afile");
+  test_create_file(c, "bfile");
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s", c);
+  g_namelist_middle = NULL;
+  g_cursor.name[0] = '\0';
+  g_update.dir_middle = true;
+  reload_dir_middle();
+  g_cursor.idx = 1;
+  g_search_idx_before = 1;
+  assert_int(nav_search_prev(0), ==, 0);
+  assert(g_update.dir_right);
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+}
+
+static void test_nav_multi_select_deselect_first(void) {
+  // select 2 items, then deselect the first (non-last deselect path)
+  const char *c = __func__;
+  test_create_dir(c, "msfiles");
+  test_create_file(c, "msfiles/a");
+  test_create_file(c, "msfiles/b");
+
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s/msfiles", c);
+  g_selected_count = 0;
+  g_cursor.name[0] = '\0';
+  g_cursor.idx = 0;
+  g_right_column_idx = 0;
+
+  g_update.dir_middle = true;
+  reload_dir_middle();
+
+  OPT_MULTISELECT = 1;
+
+  // select item 0 (a)
+  g_cursor.idx = 0;
+  assert_int(nav_multi_select(0), ==, 0);
+  assert_int(g_selected_count, ==, 1);
+
+  // select item 1 (b)
+  g_cursor.idx = 1;
+  assert_int(nav_multi_select(0), ==, 0);
+  assert_int(g_selected_count, ==, 2);
+
+  // deselect item 0 (a) - this should move item 1 into slot 0
+  g_cursor.idx = 0;
+  assert_int(nav_multi_select(0), ==, 0);
+  assert_int(g_selected_count, ==, 1);
+
+  OPT_MULTISELECT = 0;
+
+  for (int i = 0; i < g_items_in_middle_dir; i++)
+    free(g_namelist_middle[i]);
+  free(g_namelist_middle);
+  g_namelist_middle = NULL;
+  test_cleanup_files(c);
+}
+
+static void test_nav_yank_single_file(void) {
+  // g_cursor.name set, no selection -> single file yank
+  const char *c = __func__;
+  test_create_file(c, "file");
+  snprintf(g_cwd, sizeof g_cwd, "/tmp/%s", c);
+  strlcpy(g_cursor.name, "file", sizeof g_cursor.name);
+  g_selected_count = 0;
+
+  assert_int(nav_yank(0, false), ==, 0);
+  assert_int(g_yanked_count, ==, 1);
+
+  unlink(CLIPBOARD_FILE);
+  test_cleanup_files(c);
+}
+
+static void test_nav_dir_back_chdir_error(void) {
+  // Make g_prev_cwd point to a nonexistent dir, then nav_dir_back chdir fails
+  char saved_cwd[PATH_MAX];
+  assert(getcwd(saved_cwd, sizeof saved_cwd));
+  strlcpy(g_prev_cwd, "/tmp/nonexistent_xyz_dir__test", sizeof g_prev_cwd);
+  strlcpy(g_cwd, "/tmp", sizeof g_cwd);
+  nav_dir_back();
+  assert_int(g_msg_type, ==, MSG_TYPE_ERROR);
+  assert(chdir(saved_cwd) == 0);
+}
+
+static void test_nav_cd_prev_chdir_error(void) {
+  // g_prev_cwd points to a nonexistent dir, chdir fails
+  char saved_cwd[PATH_MAX];
+  assert(getcwd(saved_cwd, sizeof saved_cwd));
+  strlcpy(g_prev_cwd, "/tmp/nonexistent_xyz_dir__test", sizeof g_prev_cwd);
+  strlcpy(g_cwd, "/tmp", sizeof g_cwd);
+  nav_cd_prev(0);
+  assert(chdir(saved_cwd) == 0);
+}
+
+static void test_nav_get_prompt_char_multiline_msg(void) {
+  // g_msg with newlines -> rendered_lines > 1
+  tb_fake_set_size(80, 24);
+  tb_fake_reset();
+  tb_init();
+
+  strlcpy(g_msg, "line1\nline2\nline3", sizeof g_msg);
+  g_msg_line_count = 0;
+  tb_fake_push_char('y');
+  const int ch = nav_get_prompt_char("test: ");
+  // g_msg_line_count is reset to 0 by cleanup after key event
+  // but the multiline path (line 73) was taken during execution
+  assert_int(ch, ==, 'y');
+  assert_int(g_msg[0], ==, '\0');
+
+  tb_shutdown();
+  tb_fake_reset();
+}
+
 Test nav_tests[] = {
     {"/locate_forward", test_locate_forward},
     {"/locate_backward", test_locate_backward},
@@ -1779,5 +1962,15 @@ Test nav_tests[] = {
     {"/delete", test_nav_delete},
     {"/paste", test_nav_paste},
     {"/handle_event_mouse", test_nav_handle_event_mouse},
+    {"/down_wrapper", test_nav_down_wrapper},
+    {"/left_wrapper", test_nav_left_wrapper},
+    {"/right_wrapper", test_nav_right_wrapper},
+    {"/search_next_active", test_nav_search_next_active},
+    {"/search_prev_active", test_nav_search_prev_active},
+    {"/multi_select_deselect_first", test_nav_multi_select_deselect_first},
+    {"/yank_single_file", test_nav_yank_single_file},
+    {"/dir_back_chdir_error", test_nav_dir_back_chdir_error},
+    {"/cd_prev_chdir_error", test_nav_cd_prev_chdir_error},
+    {"/get_prompt_char_multiline_msg", test_nav_get_prompt_char_multiline_msg},
     {NULL, NULL},
 };

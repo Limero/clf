@@ -67,11 +67,21 @@ static void test_shell_quote(void) {
     assert_int(buf[0], ==, 'X');
   }
 
-  // buf_size too small for full quote: truncates
+  // small buffer with single quote: escape sequence truncated at the quote
   {
-    char small[3];
-    shell_quote("hello", small, sizeof small);
-    assert_int(strlen(small), <=, 2);
+    char small_buf[3];
+    shell_quote("a'b", small_buf, sizeof small_buf);
+    // buf slots: [0] = opening ', [1] = 'a', [2] = '\0' (closing ' can't fit)
+    assert_int(strlen(small_buf), ==, 2);
+    assert_int(small_buf[0], ==, '\'');
+  }
+
+  // tiny buffer: can only fit opening quote
+  {
+    char tiny_buf[2];
+    shell_quote("a'b", tiny_buf, sizeof tiny_buf);
+    assert_int(strlen(tiny_buf), ==, 1);
+    assert_int(tiny_buf[0], ==, '\'');
   }
 }
 
