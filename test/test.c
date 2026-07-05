@@ -8,6 +8,9 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#define TEST_CONFIG
+#include "config_fake.h"
+
 #define TB_FAKE
 #include "termbox2_fake.h"
 

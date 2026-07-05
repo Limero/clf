@@ -4,7 +4,9 @@
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #define BUF_SIZE 4096
 
+#ifndef TEST_CONFIG
 #include "config.h"
+#endif
 #include <limits.h>
 #include <pthread.h>
 #include <stdbool.h>
