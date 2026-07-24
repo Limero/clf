@@ -10,7 +10,7 @@ HEADERS = $(wildcard *.h) $(wildcard include/*.h)
 COV_TOOL = $(if $(findstring clang,$(CC)),llvm-cov gcov,gcov)
 SAN_FLAGS = $(shell $(CC) -fsanitize=address -x c -E /dev/null 2>/dev/null >/dev/null && echo -n "-fsanitize=address ")$(shell $(CC) -fsanitize=undefined -x c -E /dev/null 2>/dev/null >/dev/null && echo -n "-fsanitize=undefined")
 
-.PHONY: all clean install debug release test lint run
+.PHONY: all clean install debug release test format run
 
 all: $(TARGET)
 
@@ -83,7 +83,7 @@ test: test/test-all.c
 	  echo "No coverage data found."; \
 	fi
 
-lint:
+format:
 	clang-format -i $(ALL_SRCS) $(HEADERS) $(wildcard test/*.c) $(wildcard test/*.h)
 
 help:
@@ -95,5 +95,5 @@ help:
 	@echo "  release     - Build optimized release version"
 	@echo "  run         - Clean, build, and run"
 	@echo "  test        - Run all tests with coverage report (output in test/coverage/)"
-	@echo "  lint        - Format all source files with clang-format"
+	@echo "  format      - Format all source files with clang-format"
 	@echo "  help        - Show this help message"
