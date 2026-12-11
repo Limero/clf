@@ -284,11 +284,11 @@ static void test_status_normal_string(void) {
     test_assert_string_contains(result, "-rw-r--r--");
   }
 
-  // contains the current user name
+  // contains the current user name, or "UNKNOWN" when there's no passwd entry
+  // for this uid (e.g. in a sandbox)
   {
-    struct passwd *pw = getpwuid(getuid());
-    assert(pw != NULL);
-    test_assert_string_contains(result, pw->pw_name);
+    const struct passwd *pw = getpwuid(getuid());
+    test_assert_string_contains(result, pw ? pw->pw_name : "UNKNOWN");
   }
 
   // contains the size portion
